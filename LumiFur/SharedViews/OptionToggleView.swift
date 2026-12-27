@@ -52,7 +52,7 @@ private extension OptionType {
 }
 
 struct OptionToggleView: View, Equatable {
-    let title: String
+    let title: LocalizedStringResource
     @Binding var isOn: Bool
     let optionType: OptionType
 
@@ -67,7 +67,7 @@ struct OptionToggleView: View, Equatable {
         Button(action: {
             isOn.toggle()
         }) {
-            Text(LocalizedStringKey(title))
+            Text(title)
                 .fontWeight(.medium)
                 .minimumScaleFactor(0.75)
                 .lineLimit(2)

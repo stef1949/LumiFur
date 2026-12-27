@@ -272,6 +272,15 @@ struct ContentView: View {
         case settings = "Settings"
         var id: String { rawValue }
 
+        /// The text to show. Raw values are identifiers and stay in English.
+        var title: LocalizedStringResource {
+            switch self {
+            case .dashboard: LocalizedStringResource("Dashboard", comment: "Title of the main tab. Keep it to one short word.")
+            case .profile: LocalizedStringResource("Custom", comment: "Tab title, and the label of an app icon that isn't in the list.")
+            case .settings: LocalizedStringResource("Settings", comment: "Title of the settings tab. Keep it to one short word.")
+            }
+        }
+
         /// Keep the editor implementation available to development builds while
         /// removing the unfinished destination from the shipped navigation.
         static let isCustomEditorAvailable = false
@@ -341,7 +350,7 @@ struct ContentView: View {
             NavigationSplitView {
                 List(selection: $selectedSidebarItem) {
                     ForEach(SidebarItem.visibleCases) { item in
-                        Label(item.rawValue, systemImage: item.iconName)
+                        Label { Text(item.title) } icon: { Image(systemName: item.iconName) }
                             .tag(item)
                     }
                 }
@@ -351,7 +360,7 @@ struct ContentView: View {
             } detail: {
                 CompatibleNavigationStack {
                     macDetailContent
-                        .navigationTitle(selectedSidebarItem?.rawValue ?? "LumiFur")
+                        .navigationTitle(selectedSidebarItem.map { Text($0.title) } ?? Text(verbatim: "LumiFur"))
                         .toolbar {
                             if selectedSidebarItem == .dashboard,
                                bleModel.dashboardState.allowsControllerActions {
@@ -390,10 +399,11 @@ struct ContentView: View {
                             .navigationTitle("Custom View")
                     }
                     .tabItem {
-                        Label(
-                            SidebarItem.profile.rawValue,
-                            systemImage: SidebarItem.profile.iconName
-                        )
+                        Label {
+                            Text(SidebarItem.profile.title)
+                        } icon: {
+                            Image(systemName: SidebarItem.profile.iconName)
+                        }
                     }
                     .tag(SidebarItem.profile)
                 }
@@ -440,7 +450,11 @@ struct ContentView: View {
                         }
                 }
                 .tabItem {
-                    Label(SidebarItem.dashboard.rawValue, systemImage: SidebarItem.dashboard.iconName)
+                    Label {
+                        Text(SidebarItem.dashboard.title)
+                    } icon: {
+                        Image(systemName: SidebarItem.dashboard.iconName)
+                    }
                 }
                 .tag(SidebarItem.dashboard)
                 // MARK: – Settings Tab
@@ -455,10 +469,11 @@ struct ContentView: View {
                     .navigationTitle("Settings")
                 }
                 .tabItem {
-                    Label(
-                        SidebarItem.settings.rawValue,
-                        systemImage: SidebarItem.settings.iconName
-                    )
+                    Label {
+                        Text(SidebarItem.settings.title)
+                    } icon: {
+                        Image(systemName: SidebarItem.settings.iconName)
+                    }
                 }
                 .tag(SidebarItem.settings)
             }
@@ -618,14 +633,14 @@ struct ContentView: View {
     // Define data structure for options
     struct OptionConfig: Identifiable {
         let id = UUID()
-        let title: String
+        let title: LocalizedStringResource
         let binding: Binding<Bool>
         let type: OptionType
         let action: ((Bool) -> Void)?  // Optional action for generic toggles
 
         // Initializer for standard options
         init(
-            title: String,
+            title: LocalizedStringResource,
             binding: Binding<Bool>,
             type: OptionType,
             action: ((Bool) -> Void)? = nil
@@ -1127,54 +1142,54 @@ private extension DashboardState {
     var recoveryTitle: String {
         switch self {
         case .checkingBluetooth:
-            return "Checking Bluetooth"
+            return String(localized: "Checking Bluetooth")
         case .permissionDenied:
-            return "Bluetooth Access Required"
+            return String(localized: "Bluetooth Access Required")
         case .bluetoothOff:
-            return "Bluetooth Is Off"
+            return String(localized: "Bluetooth Is Off")
         case .unsupported:
-            return "Bluetooth Isn't Supported"
+            return String(localized: "Bluetooth Isn't Supported")
         case .temporarilyUnavailable:
-            return "Bluetooth Is Temporarily Unavailable"
+            return String(localized: "Bluetooth Is Temporarily Unavailable")
         case .disconnected:
-            return "No Controller Connected"
+            return String(localized: "No Controller Connected")
         case .scanning:
-            return "Looking for Controllers"
+            return String(localized: "Looking for Controllers")
         case .connecting:
-            return "Connecting to Controller"
+            return String(localized: "Connecting to Controller")
         case .reconnecting:
-            return "Reconnecting to Controller"
+            return String(localized: "Reconnecting to Controller")
         case .connected:
-            return "Controller Connected"
+            return String(localized: "Controller Connected")
         case .failed:
-            return "Couldn't Connect"
+            return String(localized: "Couldn't Connect")
         }
     }
 
     var recoveryMessage: String {
         switch self {
         case .checkingBluetooth:
-            return "LumiFur is checking whether Bluetooth is available."
+            return String(localized: "LumiFur is checking whether Bluetooth is available.")
         case .permissionDenied:
-            return "Allow LumiFur to use Bluetooth in Settings so it can find and connect to your controller."
+            return String(localized: "Allow LumiFur to use Bluetooth in Settings so it can find and connect to your controller.")
         case .bluetoothOff:
-            return "Turn on Bluetooth in Control Centre or Settings. LumiFur will resume automatically."
+            return String(localized: "Turn on Bluetooth in Control Centre or Settings. LumiFur will resume automatically.")
         case .unsupported:
-            return "This device can't use the Bluetooth features required by LumiFur."
+            return String(localized: "This device can't use the Bluetooth features required by LumiFur.")
         case .temporarilyUnavailable:
-            return "iOS is restoring Bluetooth. LumiFur will try again automatically."
+            return String(localized: "iOS is restoring Bluetooth. LumiFur will try again automatically.")
         case .disconnected:
-            return "Make sure your LumiFur controller is nearby and powered on, then scan to connect."
+            return String(localized: "Make sure your LumiFur controller is nearby and powered on, then scan to connect.")
         case .scanning:
-            return "Keep your controller nearby and powered on while LumiFur searches."
+            return String(localized: "Keep your controller nearby and powered on while LumiFur searches.")
         case .connecting:
-            return "Keep your controller nearby while LumiFur finishes connecting."
+            return String(localized: "Keep your controller nearby while LumiFur finishes connecting.")
         case .reconnecting:
-            return "LumiFur is reconnecting to your previous controller."
+            return String(localized: "LumiFur is reconnecting to your previous controller.")
         case .connected:
-            return "Your controller is ready."
+            return String(localized: "Your controller is ready.")
         case .failed(let message):
-            return "\(message) Try scanning again."
+            return String(localized: "\(message) Try scanning again.", comment: "The argument is a complete sentence that says what went wrong.")
         }
     }
 
@@ -1220,9 +1235,9 @@ struct ConnectedDeviceView: View {
                 .resizable()
                 .aspectRatio(contentMode: .fit)
             VStack(alignment: .leading) {
-                Text(peripheral.name)
+                Text(verbatim: peripheral.displayName)
                     .font(.headline)
-                Text(peripheral.id.uuidString)
+                Text(verbatim: peripheral.id.uuidString)
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
@@ -1293,7 +1308,7 @@ struct AdvancedSettingsView: View {
                     }
                 if rssiMonitoringEnabled {
                     Stepper(
-                        "Update Interval: \(rssiUpdateInterval, specifier: "%.1f") sec",
+                        "Update Interval: \(rssiUpdateInterval, format: .number.precision(.fractionLength(1))) sec",
                         value: $rssiUpdateInterval,
                         in: 0.5...5.0,
                         step: 0.5
@@ -1306,7 +1321,7 @@ struct AdvancedSettingsView: View {
             }
             // Debug / Status Information Section
             Section(header: Text("Debug Info")) {
-                Text("Connection Status: \(bleModel.connectionStatus)")
+                Text("Connection Status: \(bleModel.connectionState.localizedLabel)")
                 Text("Selected View: \(bleModel.selectedView)")
                 Text("Temperature: \(bleModel.temperature)")
                 Text("Signal Strength: \(bleModel.signalStrength)dBm")
@@ -1314,7 +1329,7 @@ struct AdvancedSettingsView: View {
             Section(
                 header: Text("Console"),
                 footer: Text(
-                    "Debug logs for your LumiFur Controller will be diplayed in this field."
+                    "Debug logs for your LumiFur Controller will be displayed in this field."
                 )
             ) {
                 RoundedRectangle(cornerRadius: 25)

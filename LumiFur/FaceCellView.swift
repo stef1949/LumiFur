@@ -108,7 +108,7 @@ struct FaceCellView: View, Equatable {
     private var contentView: some View {
         switch item.content {
         case .emoji(let e):
-            Text(e).font(.system(size: 40))
+            Text(verbatim: e).font(.system(size: 40))
         case .symbol(let s):
             Image(systemName: s)
                 .resizable()

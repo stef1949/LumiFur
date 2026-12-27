@@ -191,7 +191,7 @@ struct ChartView: View, Equatable {
         let maximum = values.max()
 
         return VStack(alignment: .leading, spacing: 8) {
-            Text(latest.map { formattedTemperature($0) } ?? "No recent samples")
+            Text(latest.map { formattedTemperature($0) } ?? String(localized: "No recent samples"))
                 .font(.title3.weight(.semibold))
             if let minimum, let maximum {
                 Text("Range: \(formattedTemperature(minimum)) - \(formattedTemperature(maximum))")
@@ -309,7 +309,13 @@ struct ChartView: View, Equatable {
     }
 
     private func formattedTemperature(_ value: Double) -> String {
-        "\(String(format: "%.1f", value)) \(displayUnit.shortLabel)"
+        Measurement(value: value, unit: displayUnit.unit).formatted(
+            .measurement(
+                width: .abbreviated,
+                usage: .asProvided,
+                numberFormatStyle: .number.precision(.fractionLength(1))
+            )
+        )
     }
 
     private func legacyTemperatureBarWidth(in availableWidth: CGFloat) -> CGFloat {

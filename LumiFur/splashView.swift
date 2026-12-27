@@ -71,7 +71,7 @@ struct SplashView: View {
                                                     fadeTitle = appearing ? 0 : 20
                                                 }
                                             }
-                                        Text("The worlds Most Advanced Fursuit software")
+                                        Text("The world's most advanced fursuit software")
                                             .font(.headline)
                                             .fontWeight(.medium)
                                             .frame(width: 190, alignment: .leading)

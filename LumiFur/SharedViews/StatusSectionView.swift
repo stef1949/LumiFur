@@ -78,7 +78,7 @@ struct StatusSectionView: View, Equatable {
                     .trim(from: 0, to: progress)
                     .stroke(luxTintColor, style: StrokeStyle(lineWidth: 4, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                Text("\(Int(luxValue))")
+                Text(verbatim: Int(luxValue).formatted())
                     .font(.system(size: 8, weight: .semibold))
             }
             .frame(width: 22, height: 22)
