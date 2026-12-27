@@ -242,6 +242,11 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		35D5160000000000000000A1 /* Design */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Design;
+			sourceTree = "<group>";
+		};
 		3591DD522D5FB695009A3A94 /* LumiFurWatchOS Watch App */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
@@ -421,6 +426,7 @@
 		35DA3A532C8739FB0039D19D = {
 			isa = PBXGroup;
 			children = (
+				35D5160000000000000000A1 /* Design */,
 				35AAE9D22FD09B9000CC445B /* LumiFur.xctestplan */,
 				35F4A1002FB0000000A11001 /* PrivacyInfo.xcprivacy */,
 				35741B342F04580700D4937C /* LumiFur WidgetExtension.entitlements */,
@@ -548,6 +554,7 @@
 			buildRules = (
 			);
 			fileSystemSynchronizedGroups = (
+				35D5160000000000000000A1 /* Design */,
 				3591DD522D5FB695009A3A94 /* LumiFurWatchOS Watch App */,
 			);
 			name = "LumiFurWatchOS Watch App";
@@ -608,6 +615,7 @@
 			buildRules = (
 			);
 			fileSystemSynchronizedGroups = (
+				35D5160000000000000000A1 /* Design */,
 				35AE1A502D5D24C600FDD29E /* LumiFur Widget */,
 			);
 			name = "LumiFur WidgetExtension";
@@ -629,6 +637,9 @@
 			);
 			dependencies = (
 				350B2A852F4F7A3B0016E06C /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				35D5160000000000000000A1 /* Design */,
 			);
 			name = LumiFur;
 			productName = LumiFur;

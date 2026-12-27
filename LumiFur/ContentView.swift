@@ -167,7 +167,15 @@ struct ContentView: View {
     
     @State private var errorMessage: String?
     
-    @State private var selectedSidebarItem: SidebarItem? = .dashboard
+    @State private var selectedSidebarItem: SidebarItem? = Self.initialSidebarItem
+
+    private static var initialSidebarItem: SidebarItem {
+        #if DEBUG
+        if let tab = DemoMode.initialTab.flatMap(SidebarItem.init) { return tab }
+        #endif
+        return .dashboard
+    }
+
     @State private var showSplash = true  // Local state to control the splash screen appearance.
     @State private var showQuickControls = false
     

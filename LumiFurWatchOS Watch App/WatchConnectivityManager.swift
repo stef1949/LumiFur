@@ -83,6 +83,13 @@ final class WatchConnectivityManager: NSObject, ObservableObject, WCSessionDeleg
         session = .default
         super.init()
 
+        #if DEBUG
+        if let mode = DemoMode.current {
+            applyDemo(mode)
+            return
+        }
+        #endif
+
         restoreCachedSnapshot()
 
         guard WCSession.isSupported() else {
@@ -227,6 +234,14 @@ final class WatchConnectivityManager: NSObject, ObservableObject, WCSessionDeleg
         rollback: Rollback = .none,
         presentsErrors: Bool = true
     ) {
+        #if DEBUG
+        // A demo has no iPhone to answer, so keep the change that was already shown.
+        if DemoMode.isActive {
+            syncRequestInFlight = false
+            return
+        }
+        #endif
+
         guard session.activationState == .activated,
               session.isCompanionAppInstalled,
               session.isReachable
@@ -434,6 +449,39 @@ final class WatchConnectivityManager: NSObject, ObservableObject, WCSessionDeleg
         let cutoff = Date().addingTimeInterval(-5 * 60)
         temperatureHistory.removeAll { $0.timestamp < cutoff }
     }
+
+    #if DEBUG
+    /// Fills the model with sample data. See `DemoMode`.
+    private func applyDemo(_ mode: DemoMode) {
+        let isConnected = mode == .connected
+        let history = isConnected ? DemoMode.temperatureHistory() : []
+        sessionStatus = .reachable
+        apply(snapshot: WatchStateSnapshot(
+            deviceName: "iPhone",
+            controllerName: isConnected ? DemoMode.controllerName : nil,
+            controllerConnectionState: mode.connectionState,
+            selectedView: 5,
+            configuration: AccessoryConfiguration(
+                autoBrightness: true,
+                accelerometerEnabled: true,
+                sleepModeEnabled: true,
+                auroraModeEnabled: false,
+                staticColorEnabled: false,
+                mouthBrightnessOverrideEnabled: false,
+                disableBleIndicatorLight: false,
+                disableBleStatusIcon: false,
+                waveshareBrightnessBoost: false,
+                matrixRainInsteadOfPlasma: false,
+                boopMode: 0
+            ),
+            customMessage: "",
+            temperatureText: history.last.map { TemperatureData.celsiusText($0.temperature) } ?? "--",
+            temperatureC: history.last?.temperature,
+            temperatureTimestamp: history.last?.timestamp
+        ), persist: false)
+        temperatureHistory = history.map { .init(timestamp: $0.timestamp, temperatureC: $0.temperature) }
+    }
+    #endif
 
     private func cache(_ snapshot: WatchStateSnapshot) {
         guard let encoded = try? JSONEncoder().encode(snapshot) else { return }

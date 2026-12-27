@@ -397,7 +397,11 @@ final class AccessoryViewModel: ObservableObject {
         self.store = store
         self.defaults = defaults
         self.widgetSnapshotStore = WidgetSnapshotStore()
-        self.isRunningPreview = environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
+        var isRunningPreview = environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
+        #if DEBUG
+        isRunningPreview = isRunningPreview || DemoMode.isActive
+        #endif
+        self.isRunningPreview = isRunningPreview
         self.bluetoothState =
             environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" ||
             environment["XCTestConfigurationFilePath"] != nil
@@ -1602,6 +1606,66 @@ final class AccessoryViewModel: ObservableObject {
         return true
     }
 }
+
+// MARK: - Demo
+
+#if DEBUG
+extension AccessoryViewModel {
+    /// Fills the model with sample data. See `DemoMode`.
+    static func demo(_ mode: DemoMode) -> AccessoryViewModel {
+        let model = AccessoryViewModel(
+            store: StoredPeripheralStore(defaults: DemoMode.defaults),
+            defaults: DemoMode.defaults
+        )
+        model.applyDemo(mode)
+        return model
+    }
+
+    private func applyDemo(_ mode: DemoMode) {
+        bluetoothState = switch mode {
+        case .bluetoothOff: .poweredOff
+        case .permissionDenied: .unauthorized
+        default: .poweredOn
+        }
+        connectionState = mode.connectionState
+        isScanning = mode == .scanning
+
+        let controller = PeripheralDevice(
+            id: UUID(),
+            name: DemoMode.controllerName,
+            rssi: -78,
+            advertisementServiceUUIDs: nil,
+            peripheral: nil
+        )
+
+        switch mode {
+        case .connected:
+            discoveredDevices = [controller]
+            deviceInfo = DeviceInfo(
+                fw: "2.1.0",
+                commit: "0000000",
+                branch: "main",
+                build: "Release",
+                model: "LumiFur Controller",
+                compat: "2.0",
+                id: "7C:DF:A1:05:26:18"
+            )
+            firmwareVersion = "2.1.0"
+            signalStrength = -78
+            luxValue = 120
+            selectedView = 5
+            apply(history: DemoMode.temperatureHistory())
+        case .scanning:
+            discoveredDevices = [controller]
+        case .failed:
+            errorMessage = String(localized: "LumiFur couldn't connect to the controller.")
+        default:
+            break
+        }
+        scheduleExternalStateSync()
+    }
+}
+#endif
 
 // MARK: - Preview Helpers
 

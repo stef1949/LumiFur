@@ -57,13 +57,23 @@ final class LumiFurAppContext: ObservableObject {
     let watchConnectivityManager: WatchConnectivityManager
 
     init(
-        accessoryViewModel: AccessoryViewModel = AccessoryViewModel(),
+        accessoryViewModel: AccessoryViewModel = LumiFurAppContext.makeAccessoryViewModel(),
         watchConnectivityManager: WatchConnectivityManager = .shared
     ) {
         self.accessoryViewModel = accessoryViewModel
         self.watchConnectivityManager = watchConnectivityManager
+        #if DEBUG
+        if DemoMode.isActive { return }
+        #endif
         self.watchConnectivityManager.attach(accessoryViewModel: accessoryViewModel)
         self.watchConnectivityManager.notifyWatchOfPhoneAppLaunch(from: accessoryViewModel)
+    }
+
+    private static func makeAccessoryViewModel() -> AccessoryViewModel {
+        #if DEBUG
+        if let mode = DemoMode.current { return .demo(mode) }
+        #endif
+        return AccessoryViewModel()
     }
 }
 

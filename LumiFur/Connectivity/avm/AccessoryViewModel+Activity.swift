@@ -37,6 +37,10 @@ extension AccessoryViewModel {
 
     @MainActor
     func scheduleExternalStateSync() {
+        #if DEBUG && targetEnvironment(macCatalyst)
+        // Don't replace the data of the real widgets on this Mac with sample data.
+        if DemoMode.isActive { return }
+        #endif
         IdleCPUDiagnostics.shared.recordTaskFire("externalSync.schedule")
         pendingExternalUpdateTask?.cancel()
         pendingExternalUpdateTask = Task { @MainActor [weak self] in
