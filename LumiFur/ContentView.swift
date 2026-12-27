@@ -99,6 +99,12 @@ struct ContentView: View {
     @State private var messageDraft: String?
     @State private var draftController: UUID?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    #if targetEnvironment(macCatalyst)
+    @State private var sidebarVisibility: NavigationSplitViewVisibility = .all
+    @State private var fitsSidebar = true
+    /// The person's own choice, which a small window overrides but doesn't change.
+    @State private var wantsSidebar = true
+    #endif
 
     init(bleModel: AccessoryViewModel) {
         self.bleModel = bleModel
@@ -178,7 +184,7 @@ struct ContentView: View {
     @ViewBuilder
     private var navigation: some View {
         #if targetEnvironment(macCatalyst)
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $sidebarVisibility) {
             List(selection: $selectedSidebarItem) {
                 ForEach(SidebarItem.visibleCases) { item in
                     Label { Text(item.title) } icon: { Image(systemName: item.iconName) }
@@ -202,7 +208,17 @@ struct ContentView: View {
         .navigationSplitViewStyle(.balanced)
         .onAppear(perform: hideWindowTitle)
         // Below this, the faces and Quick Controls no longer fit next to the sidebar.
-        .frame(minWidth: 820, minHeight: 520)
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 960 } action: { fits in
+            fitsSidebar = fits
+            sidebarVisibility = fits && wantsSidebar ? .all : .detailOnly
+        }
+        .onChange(of: sidebarVisibility) {
+            // The system may also hide the sidebar while the window shrinks, before the new size
+            // is known. Wait for the size, so that isn't mistaken for the person's choice.
+            Task { if fitsSidebar { wantsSidebar = sidebarVisibility != .detailOnly } }
+        }
+        // Much narrower, and the split view turns into a single column with a back button.
+        .frame(minWidth: 780, minHeight: 520)
         #else
         TabView(selection: $selectedSidebarItem) {
             if SidebarItem.isCustomEditorAvailable {
@@ -305,9 +321,24 @@ struct ContentView: View {
             )
         }
         return Binding(
-            get: { isConnected && showsQuickControlsPanel },
-            set: { showsQuickControlsPanel = $0 }
+            get: { isConnected && showsQuickControlsPanel && !sidebarTakesPanelSpace },
+            set: { shows in
+                showsQuickControlsPanel = shows
+                #if targetEnvironment(macCatalyst)
+                if shows, sidebarTakesPanelSpace { sidebarVisibility = .detailOnly }
+                #endif
+            }
         )
+    }
+
+    /// In a small Mac window the sidebar and the panel take turns. With both open, the system
+    /// lays the panel over the faces and dims them.
+    private var sidebarTakesPanelSpace: Bool {
+        #if targetEnvironment(macCatalyst)
+        !fitsSidebar && sidebarVisibility != .detailOnly
+        #else
+        false
+        #endif
     }
 
     /// The system closes the panel itself when a window gets narrow or the connection is lost.

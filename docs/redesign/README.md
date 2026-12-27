@@ -93,7 +93,7 @@ Anything that needs 26 or 27 is behind `if #available`, and the older version is
 |---|---|
 | iPhone | Tab bar: Dashboard, Settings. Quick Controls opens as a sheet. |
 | iPad | The same tab bar. Quick Controls is a side panel next to the faces and becomes a sheet in narrow windows. |
-| Mac | Sidebar: Dashboard, Settings. The same side panel. The window can't get too small for its content. |
+| Mac | Sidebar: Dashboard, Settings. The same side panel. In a small window the sidebar hides, and returns with more room unless the person had hidden it. There, the sidebar and the side panel take turns. The window can't get too small for its content. |
 | Watch | One list: controller, faces, settings, disconnect. |
 
 Mac and iPad share these menus. Items are disabled when they don't apply, never hidden.
