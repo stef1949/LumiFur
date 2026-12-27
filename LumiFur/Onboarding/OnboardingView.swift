@@ -10,6 +10,9 @@ struct OnboardingView: View {
     init(onboardingItems: [Onboarding] = onboardingData, onComplete: @escaping () -> Void = {}) {
         self.onboardingItems = onboardingItems
         self.onComplete = onComplete
+        // The system's white dot for the current page can't be seen in light mode.
+        UIPageControl.appearance().currentPageIndicatorTintColor = .label
+        UIPageControl.appearance().pageIndicatorTintColor = .tertiaryLabel
     }
 
     private var isLastPage: Bool { selectedIndex >= onboardingItems.count - 1 }

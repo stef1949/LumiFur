@@ -10,7 +10,9 @@ struct OnboardingCardView: View {
                     onboarding.image
                         .resizable()
                         .scaledToFit()
-                        .frame(maxWidth: 240, maxHeight: min(220, proxy.size.height * 0.4))
+                        .fontWeight(.light)
+                        .foregroundStyle(onboarding.isSymbol ? .secondary : .primary)
+                        .frame(maxWidth: onboarding.isSymbol ? 120 : 240, maxHeight: min(220, proxy.size.height * 0.4))
                         .accessibilityHidden(true)
                     Text(onboarding.title)
                         .font(.title.bold())

@@ -47,7 +47,7 @@ struct StrobeControlsView: View {
                     Text("Cycle", comment: "Length of a strobe flash cycle in milliseconds.")
                 }
                 .accessibilityHidden(true)
-                Slider(value: cycleBinding, in: 20...2000, step: 1) { Text("Cycle") }
+                Slider(value: cycleBinding, in: 20...2000) { Text("Cycle") }
                     .labelsHidden()
                     .accessibilityValue(duration)
                     .frame(minHeight: 44)

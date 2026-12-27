@@ -5,18 +5,28 @@ struct ReleaseNotesView: View {
     let releases: [GitHubRelease]
     var isLoading = false
     var errorMessage: String?
+    var retry: (() async -> Void)?
 
     var body: some View {
         List {
-            if isLoading {
+            if !releases.isEmpty {
+                EmptyView()
+            } else if isLoading {
                 ProgressView("Loading release notes…")
+                    .frame(maxWidth: .infinity)
             } else if let errorMessage {
                 ContentUnavailableView {
                     Label("Release notes failed to load.", systemImage: ConnectionState.failed.symbolName)
                 } description: {
                     Text(verbatim: errorMessage)
+                } actions: {
+                    if let retry {
+                        Button("Try Again") { Task { await retry() } }
+                            .buttonStyle(.bordered)
+                            .controlSize(.large)
+                    }
                 }
-            } else if releases.isEmpty {
+            } else {
                 ContentUnavailableView("No release notes yet", systemImage: "doc.text")
             }
 
@@ -26,9 +36,7 @@ struct ReleaseNotesView: View {
                 }
             }
         }
-        .frame(maxWidth: DesignMetrics.readableWidth)
-        .frame(maxWidth: .infinity)
-        .background(Color(uiColor: .systemGroupedBackground))
+        .readableContentWidth()
         .navigationTitle(Text(title))
         .navigationBarTitleDisplayMode(.inline)
     }

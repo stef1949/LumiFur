@@ -5,4 +5,5 @@ struct Onboarding: Identifiable {
     let title: LocalizedStringResource
     let headline: LocalizedStringResource
     let image: Image
+    var isSymbol = false
 }

@@ -72,7 +72,7 @@ struct WhatsNew: View {
                     Text(release.publishedAt, style: .date)
                         .foregroundStyle(.secondary)
                     if let notes = release.body?.trimmingCharacters(in: .whitespacesAndNewlines), !notes.isEmpty {
-                        DocumentText(markdown: notes)
+                        MarkdownTextView(markdown: notes)
                     } else {
                         Text("No Release Notes")
                     }

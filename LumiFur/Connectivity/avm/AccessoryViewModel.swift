@@ -1639,6 +1639,20 @@ extension AccessoryViewModel {
         return model
     }
 
+    /// `-LumiFurDemoUpdate uploading|completed|failed|aborted` shows that stage of a firmware update.
+    private func applyDemoUpdate() {
+        switch UserDefaults.standard.string(forKey: "LumiFurDemoUpdate") {
+        case "uploading":
+            otaProgress = 0.63
+            otaEstimatedRemainingSeconds = 95
+            otaState = .uploading(progress: 0.63)
+        case "completed": otaState = .completed
+        case "failed": otaState = .failed(message: URLError(.timedOut).localizedDescription)
+        case "aborted": otaState = .aborted
+        default: break
+        }
+    }
+
     private func applyDemo(_ mode: DemoMode) {
         bluetoothState = switch mode {
         case .bluetoothOff: .poweredOff
@@ -1673,6 +1687,7 @@ extension AccessoryViewModel {
             luxValue = 120
             selectedView = 5
             apply(history: DemoMode.temperatureHistory())
+            applyDemoUpdate()
         case .scanning:
             discoveredDevices = [controller]
         case .failed:

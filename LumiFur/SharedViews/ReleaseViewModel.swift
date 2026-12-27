@@ -34,6 +34,7 @@ final class ReleaseViewModel: ObservableObject {
 
     /// Asynchronously loads releases for the app repository.
     func loadAppReleases() async {
+        guard !isLoadingAppReleases else { return }
         isLoadingAppReleases = true
         appReleaseError = nil
         // defer ensures the loading flag is reset when the function exits.
@@ -51,6 +52,7 @@ final class ReleaseViewModel: ObservableObject {
 
     /// Asynchronously loads releases for the controller repository.
     func loadControllerReleases() async {
+        guard !isLoadingControllerReleases else { return }
         isLoadingControllerReleases = true
         controllerReleaseError = nil
         defer { isLoadingControllerReleases = false }
@@ -90,7 +92,8 @@ final class ReleaseViewModel: ObservableObject {
     /// This removes all direct state mutation, fixing the compiler errors.
     private func fetchReleases(from service: GitHubService) async -> Result<[GitHubRelease], NetworkError> {
         do {
-            let releases = try await service.fetchReleases()
+            // Its own task, so closing or switching a screen doesn't show up as a failed load.
+            let releases = try await Task { try await service.fetchReleases() }.value
             return .success(releases)
         } catch let networkError as NetworkError {
             // If it's already a NetworkError, pass it along.
@@ -98,67 +101,6 @@ final class ReleaseViewModel: ObservableObject {
         } catch {
             // If it's some other unexpected error, wrap it in our custom type.
             return .failure(.other(error))
-        }
-    }
-}
-
-// MARK: - Reusable SwiftUI Views
-// (These view implementations remain unchanged as they were already well-structured)
-
-@MainActor
-@ViewBuilder
-private func repositoryLink(owner: String, repo: String) -> some View {
-    if let url = URL(string: "https://github.com/\(owner)/\(repo)") {
-        Link("\(owner)/\(repo)", destination: url)
-            .lineLimit(1)
-            .truncationMode(.middle)
-    } else {
-        Text("\(owner)/\(repo)")
-            .foregroundColor(.secondary)
-            .lineLimit(1)
-            .truncationMode(.middle)
-    }
-}
-
-@MainActor
-@ViewBuilder
-private func releaseRow(for release: GitHubRelease) -> some View {
-    VStack(alignment: .leading, spacing: 8) {
-        HStack {
-            Text(release.displayName)
-                .font(.headline)
-            Spacer()
-            Text(release.publishedAt, style: .date)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-        
-        ExpandableReleaseBody(
-            text: release.body?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "No release notes provided."
-        )
-    }
-}
-
-private struct ExpandableReleaseBody: View {
-    let text: String
-    @State private var isExpanded = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(text)
-                .font(.headline)
-                .foregroundStyle(.green)
-                .lineLimit(isExpanded ? nil : 4)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            if text.count > 50 {
-                Button(isExpanded ? "Show Less" : "Read More") {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        isExpanded.toggle()
-                    }
-                }
-                .font(.caption)
-            }
         }
     }
 }

@@ -17,7 +17,8 @@ let onboardingData: [Onboarding] = [
         id: "customize",
         title: "Tune the experience",
         headline: "Use Quick Controls to adjust brightness, change sleep settings or send a message to your visor.",
-        image: Image(systemName: "slider.horizontal.3")
+        image: Image(systemName: "slider.horizontal.3"),
+        isSymbol: true
     ),
     Onboarding(
         id: "updates",

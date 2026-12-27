@@ -39,6 +39,11 @@ extension View {
         modifier(MainActionStyle())
     }
 
+    /// Keeps a list or document readable in wide windows. The whole window still scrolls.
+    func readableContentWidth() -> some View {
+        modifier(ReadableContentWidth())
+    }
+
     /// An opaque card on the grouped background, like a group in Settings. Glass is kept for controls.
     func cardBackground() -> some View {
         background(
@@ -50,6 +55,24 @@ extension View {
 }
 
 #if !os(watchOS)
+private struct ReadableContentWidth: ViewModifier {
+    @State private var margins = EdgeInsets()
+
+    func body(content: Content) -> some View {
+        content
+            .contentMargins(.leading, margins.leading > 0 ? margins.leading : nil, for: .scrollContent)
+            .contentMargins(.trailing, margins.trailing > 0 ? margins.trailing : nil, for: .scrollContent)
+            .onGeometryChange(for: EdgeInsets.self) { proxy in
+                // The Mac sidebar covers part of the width.
+                let covered = proxy.safeAreaInsets
+                let width = proxy.size.width - covered.leading - covered.trailing
+                let spare = (width - DesignMetrics.readableWidth) / 2
+                guard spare > DesignMetrics.groupSpacing else { return EdgeInsets() }
+                return EdgeInsets(top: 0, leading: covered.leading + spare, bottom: 0, trailing: covered.trailing + spare)
+            } action: { margins = $0 }
+    }
+}
+
 private struct MainActionStyle: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 26, *) {

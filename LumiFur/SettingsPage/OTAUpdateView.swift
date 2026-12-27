@@ -244,9 +244,7 @@ private struct FirmwareScreen: View {
                     }
                 }
             }
-            .frame(maxWidth: DesignMetrics.readableWidth)
-            .frame(maxWidth: .infinity)
-            .background(Color(uiColor: .systemGroupedBackground))
+            .readableContentWidth()
             .navigationTitle("Firmware Update")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -269,7 +267,9 @@ private struct FirmwareScreen: View {
         case .available: action("Download", .download)
         case .ready: action("Install", .install)
         case .finished: action("Done", .done)
-        case .failed, .cancelled, .checkFailed:
+        case .checkFailed:
+            action("Try Again", .retry).disabled(busy)
+        case .failed, .cancelled:
             action("Try Again", .retry).disabled(!connected || busy)
         case .installing:
             Button(role: .destructive) { perform(.cancel) } label: {

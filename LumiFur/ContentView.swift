@@ -87,7 +87,6 @@ struct ContentView: View {
     @StateObject private var viewModel: iOSViewModel
 
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
-    @State private var showSplash = true
     @State private var selectedSidebarItem: SidebarItem? = Self.initialSidebarItem
     @State private var matrixStyle: MatrixStyle = .array
     @State private var showsDisconnectConfirmation = false
@@ -210,7 +209,6 @@ struct ContentView: View {
 
             CompatibleNavigationStack {
                 dashboard
-                    .overlay { splash }
             }
             .tabItem { tabLabel(.dashboard) }
             .tag(SidebarItem.dashboard)
@@ -238,19 +236,6 @@ struct ContentView: View {
             Text(item.title)
         } icon: {
             Image(systemName: item.iconName)
-        }
-    }
-
-    @ViewBuilder
-    private var splash: some View {
-        if !hasCompletedOnboarding && showSplash {
-            SplashView(showSplash: $showSplash)
-                .transition(
-                    .asymmetric(
-                        insertion: .opacity,
-                        removal: .scale(scale: 0.8).combined(with: .opacity)
-                    )
-                )
         }
     }
 
@@ -457,14 +442,6 @@ struct AdvancedSettingsView: View {
                         bleModel.autoReconnectEnabled = newValue
                         contentLogger.debug("Auto reconnect changed to \(newValue, privacy: .public)")
                     }
-                if bleModel.isConnected {
-                    DisconnectButton(bleModel: bleModel)
-                }
-            }
-            Section {
-                ScanControl(bleModel: bleModel)
-                    .frame(maxWidth: .infinity)
-                    .listRowBackground(Color.clear)
             }
             Section {
                 Toggle("Signal Monitoring", isOn: $rssiMonitoringEnabled)
@@ -515,7 +492,8 @@ struct AdvancedSettingsView: View {
                 Text("Restores app preferences and the controller configuration to their defaults.")
             }
         }
-        .readableSettingsList()
+        .listStyle(.insetGrouped)
+        .readableContentWidth()
         .navigationTitle("Advanced")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -530,10 +508,6 @@ struct AdvancedSettingsView: View {
     ContentView(bleModel: AccessoryViewModel())
 }
  
-#Preview("SplashView") {
-    SplashView(showSplash: .constant(true))
-}
-
 #Preview("Whats New") {
     let appReleases: [GitHubRelease] = []
     

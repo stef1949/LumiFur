@@ -117,11 +117,12 @@ struct SettingsView: View {
             } header: {
                 Text("App")
             } footer: {
-                LabeledContent("App Version", value: AppInfo.versionDisplay)
+                Text("Version \(AppInfo.versionDisplay)", comment: "App version followed by the build number in brackets.")
                 Text("© 2026 Richies 3D Ltd. All Rights Reserved.")
             }
         }
-        .readableSettingsList()
+        .listStyle(.insetGrouped)
+        .readableContentWidth()
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.large)
         .sheet(isPresented: $showOTAUpdate) {
@@ -158,27 +159,27 @@ struct SettingsView: View {
     @ViewBuilder
     private var releaseNotes: some View {
         NavigationLink {
-            ReleaseNotesView(title: "App Releases", releases: releaseViewModel.appReleases)
+            ReleaseNotesView(
+                title: "App Releases",
+                releases: releaseViewModel.appReleases,
+                isLoading: releaseViewModel.isLoadingAppReleases,
+                errorMessage: releaseViewModel.appReleaseError?.localizedDescription,
+                retry: releaseViewModel.loadAppReleases
+            )
         } label: {
             SettingsLabel("App Release Notes", systemImage: "doc.text.fill", color: .blue)
         }
-        .disabled(releaseViewModel.appReleases.isEmpty && !releaseViewModel.isLoadingAppReleases)
 
         NavigationLink {
-            ReleaseNotesView(title: "Controller Releases", releases: releaseViewModel.controllerReleases)
+            ReleaseNotesView(
+                title: "Controller Releases",
+                releases: releaseViewModel.controllerReleases,
+                isLoading: releaseViewModel.isLoadingControllerReleases,
+                errorMessage: releaseViewModel.controllerReleaseError?.localizedDescription,
+                retry: releaseViewModel.loadControllerReleases
+            )
         } label: {
             SettingsLabel("Controller Release Notes", systemImage: "doc.text.fill", color: .green)
-        }
-        .disabled(releaseViewModel.controllerReleases.isEmpty && !releaseViewModel.isLoadingControllerReleases)
-
-        if releaseViewModel.isLoadingAppReleases || releaseViewModel.isLoadingControllerReleases {
-            ProgressView("Loading Release Notes…")
-        }
-        if let error = releaseViewModel.appReleaseError {
-            Text("App releases failed to load: \(error.localizedDescription)")
-        }
-        if let error = releaseViewModel.controllerReleaseError {
-            Text("Controller releases failed to load: \(error.localizedDescription)")
         }
     }
 
@@ -236,15 +237,6 @@ struct DeviceRowButton: View {
         }
         .disabled(isDisabled)
         .connectionRow(interactive: true)
-    }
-}
-
-extension View {
-    func readableSettingsList() -> some View {
-        listStyle(.insetGrouped)
-            .frame(maxWidth: DesignMetrics.readableWidth)
-            .frame(maxWidth: .infinity)
-            .background(Color(uiColor: .systemGroupedBackground))
     }
 }
 
@@ -420,7 +412,8 @@ private struct ControllerDetails: View {
                 }
             }
         }
-        .readableSettingsList()
+        .listStyle(.insetGrouped)
+        .readableContentWidth()
         .navigationTitle("About This Controller")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -707,10 +700,15 @@ private struct ConfigSections: View {
         _ title: LocalizedStringKey, value: Binding<Double>, minimum: Double, step: Double
     ) -> some View {
         let percent = Text(value.wrappedValue / 255, format: .percent.precision(.fractionLength(0)))
+        // Rounded here because a slider with a step draws a tick for every one.
+        let stepped = Binding(get: { value.wrappedValue }, set: { new in
+            let rounded = min(minimum + ((new - minimum) / step).rounded() * step, 255)
+            if rounded != value.wrappedValue { value.wrappedValue = rounded }
+        })
         return VStack(alignment: .leading, spacing: DesignMetrics.tightSpacing) {
             LabeledContent { percent.monospacedDigit() } label: { Text(title) }
                 .accessibilityHidden(true)
-            Slider(value: value, in: minimum...255, step: step) { Text(title) }
+            Slider(value: stepped, in: minimum...255) { Text(title) }
                 .labelsHidden()
                 .accessibilityValue(percent)
                 .frame(minHeight: 44)

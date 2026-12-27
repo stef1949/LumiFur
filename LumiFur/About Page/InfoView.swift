@@ -58,9 +58,7 @@ struct InfoView: View {
         }
         .environment(\.defaultMinListRowHeight, 44)
         .listStyle(.insetGrouped)
-        .frame(maxWidth: DesignMetrics.readableWidth)
-        .frame(maxWidth: .infinity)
-        .background(Color(uiColor: .systemGroupedBackground))
+        .readableContentWidth()
         .navigationTitle("About")
         .navigationBarTitleDisplayMode(.inline)
     }

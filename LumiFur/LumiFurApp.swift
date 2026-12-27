@@ -95,17 +95,8 @@ struct RootView: View {
     @State private var showOnboarding: Bool = false
     // Controls whether to show the "What's New" sheet.
     @State private var showWhatsNew: Bool = false
-    
-    //@State private var showSplash = true
-    
+
     var body: some View {
-        /*
-         ZStack{
-         if showSplash {
-         SplashView(showSplash: $showSplash)
-         }
-         */
-        // RootView2()
         ContentView(bleModel: appContext.accessoryViewModel)
             #if DEBUG
             .preferredColorScheme(DemoMode.prefersDark ? .dark : nil)
@@ -139,7 +130,6 @@ struct RootView: View {
             .task(id: showWhatsNew) {
                 await loadWhatsNewReleasesIfNeeded()
             }
-        // }
     }
 
     private func updateLaunchPresentation() {
