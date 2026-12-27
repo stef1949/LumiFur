@@ -115,8 +115,6 @@ struct ControllerSearchView: View {
             group("Previously Connected") {
                 ForEach(knownControllers) { device in
                     row(name: device.displayName, rssi: nil) {
-                        // A scan that keeps running can connect to the last used controller instead.
-                        bleModel.stopScan()
                         bleModel.connectToStoredPeripheral(device)
                     }
                     if device.id != knownControllers.last?.id { Divider().padding(.leading, 16) }

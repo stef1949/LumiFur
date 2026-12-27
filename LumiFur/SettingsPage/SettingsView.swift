@@ -15,25 +15,6 @@ enum MatrixStyle: String, CaseIterable, Identifiable {
     var id: Self { self }
 }
 
-enum TempUnit: String, CaseIterable, Identifiable, Codable {
-    case celsius, fahrenheit
-    var id: String { rawValue }
-
-    var unit: UnitTemperature {
-        switch self {
-        case .celsius: return .celsius
-        case .fahrenheit: return .fahrenheit
-        }
-    }
-
-    var shortLabel: String {
-        switch self {
-        case .celsius: return "°C"
-        case .fahrenheit: return "°F"
-        }
-    }
-}
-
 struct SettingsView: View {
     // MARK: - State Properties
 

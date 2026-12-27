@@ -46,6 +46,30 @@ enum SignalLevel: Int, CaseIterable, Sendable {
     }
 }
 
+/// The temperature unit chosen in Settings.
+enum TempUnit: String, CaseIterable, Identifiable, Codable, Sendable {
+    case celsius, fahrenheit
+
+    /// Where the app saves the choice.
+    static let storageKey = "tempUnit"
+
+    var id: String { rawValue }
+
+    var unit: UnitTemperature {
+        switch self {
+        case .celsius: return .celsius
+        case .fahrenheit: return .fahrenheit
+        }
+    }
+
+    var shortLabel: String {
+        switch self {
+        case .celsius: return "°C"
+        case .fahrenheit: return "°F"
+        }
+    }
+}
+
 enum Reading {
     static let temperatureSymbol = "thermometer.medium"
     static let lightSymbol = "sun.max"

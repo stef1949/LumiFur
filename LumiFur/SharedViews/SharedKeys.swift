@@ -120,6 +120,8 @@ struct WidgetSnapshot: Codable, Equatable, Sendable {
     var availableViewCount: Int
     var configuration: AccessoryConfiguration
     var customMessage: String
+    /// The unit chosen on the iPhone. Missing in data saved by older versions.
+    var temperatureUnit: TempUnit? = nil
 
     static let placeholder = WidgetSnapshot(
         isConnected: false,
@@ -218,6 +220,8 @@ struct WatchStateSnapshot: Codable, Equatable, Sendable {
     let temperatureText: String
     let temperatureC: Double?
     let temperatureTimestamp: Date?
+    /// The unit chosen on the iPhone. Missing in data saved by older versions.
+    var temperatureUnit: TempUnit? = nil
 }
 
 struct WatchCommandReply: Codable, Equatable, Sendable {
@@ -451,6 +455,8 @@ struct LumiFur_WidgetAttributes: ActivityAttributes {
         var sleepModeEnabled: Bool
         var auroraModeEnabled: Bool
         var customMessage: String
+        /// The unit chosen in the app. Missing in activities started by older versions.
+        var temperatureUnit: TempUnit? = nil
     }
 
     // Fixed non-changing properties about your activity go here!

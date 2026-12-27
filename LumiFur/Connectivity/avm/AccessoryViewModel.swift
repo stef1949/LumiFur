@@ -330,6 +330,7 @@ final class AccessoryViewModel: ObservableObject {
         let connectedDeviceName: String?
         let temperatureCount: Int
         let lastTemperatureTimestamp: Date?
+        let temperatureUnit: TempUnit
     }
 
     struct WatchStateDigest: Equatable {
@@ -339,6 +340,7 @@ final class AccessoryViewModel: ObservableObject {
         let configuration: AccessoryConfiguration
         let customMessage: String
         let connectedDeviceName: String?
+        let temperatureUnit: TempUnit
     }
 
     let client: BLEClient
@@ -356,6 +358,8 @@ final class AccessoryViewModel: ObservableObject {
     private let temperatureDataSubject = CurrentValueSubject<[TemperatureData], Never>([])
     private var lastPublishedTempC: Double?
     private var lastConnectedPeripheralUUID: String?
+    /// The controller the current reconnect is for. It isn't always the last one used.
+    private var reconnectTargetUUID: String?
     private var didAttemptAutoReconnect = false
     private var isManualDisconnect = false
     private var isAppActive = true
@@ -689,8 +693,14 @@ final class AccessoryViewModel: ObservableObject {
             customMessage: customMessage,
             temperatureText: temperature,
             temperatureC: temperatureData.last?.temperature,
-            temperatureTimestamp: temperatureData.last?.timestamp
+            temperatureTimestamp: temperatureData.last?.timestamp,
+            temperatureUnit: temperatureUnit
         )
+    }
+
+    /// The unit chosen in Settings, passed on to the Watch, widgets and Live Activity.
+    var temperatureUnit: TempUnit {
+        defaults.string(forKey: TempUnit.storageKey).flatMap(TempUnit.init) ?? .celsius
     }
 
     func currentWidgetSnapshot() -> WidgetSnapshot {
@@ -704,7 +714,8 @@ final class AccessoryViewModel: ObservableObject {
             selectedView: selectedView,
             availableViewCount: SharedOptions.protoActionOptions.count,
             configuration: currentConfiguration(),
-            customMessage: customMessage
+            customMessage: customMessage,
+            temperatureUnit: temperatureUnit
         )
     }
 
@@ -730,6 +741,7 @@ final class AccessoryViewModel: ObservableObject {
         if let lastConnectedPeripheralUUID {
             connectionState = .reconnecting
             connectingPeripheral = nil
+            reconnectTargetUUID = lastConnectedPeripheralUUID
             client.connectToStoredUUID(lastConnectedPeripheralUUID)
             scheduleExternalStateSync()
             return "Reconnecting to the last controller."
@@ -896,8 +908,11 @@ final class AccessoryViewModel: ObservableObject {
             return
         }
 
+        // A running scan could find the last-used controller first and connect to that instead.
+        if isScanning { stopScan() }
         connectionState = .reconnecting
         connectingPeripheral = nil
+        reconnectTargetUUID = stored.id
         client.connectToStoredUUID(stored.id)
         scheduleExternalStateSync()
     }
@@ -1102,9 +1117,7 @@ final class AccessoryViewModel: ObservableObject {
                 peripheral: discovery.peripheral.value
             )
 
-            if connectionState == .reconnecting,
-               let lastConnectedPeripheralUUID,
-               discovery.id.uuidString == lastConnectedPeripheralUUID {
+            if Self.isReconnectTarget(discovery.id, state: connectionState, target: reconnectTargetUUID) {
                 connect(to: device)
             } else {
                 upsertDiscoveredDevice(device)
@@ -1198,6 +1211,11 @@ final class AccessoryViewModel: ObservableObject {
     }
 
     
+    /// Whether a controller found while reconnecting is the one being waited for.
+    nonisolated static func isReconnectTarget(_ id: UUID, state: ConnectionState, target: String?) -> Bool {
+        state == .reconnecting && id.uuidString == target
+    }
+
     private func handleBluetoothStateChange(_ state: CBManagerState) {
         bluetoothState = state
 
@@ -1206,6 +1224,7 @@ final class AccessoryViewModel: ObservableObject {
             if !didAttemptAutoReconnect, let lastConnectedPeripheralUUID {
                 didAttemptAutoReconnect = true
                 connectionState = .reconnecting
+                reconnectTargetUUID = lastConnectedPeripheralUUID
                 client.connectToStoredUUID(lastConnectedPeripheralUUID)
             } else if !isConnected && !isScanning {
                 connectionState = .disconnected
@@ -1314,6 +1333,7 @@ final class AccessoryViewModel: ObservableObject {
 
         if !wasManualDisconnect, autoReconnectEnabled, let lastConnectedPeripheralUUID {
             connectionState = .reconnecting
+            reconnectTargetUUID = lastConnectedPeripheralUUID
             client.connectToStoredUUID(lastConnectedPeripheralUUID)
         } else if !wasManualDisconnect {
             scanForDevices()

@@ -95,6 +95,7 @@ struct ContentView: View {
     /// Wide windows keep Quick Controls open beside the faces until someone hides them.
     @AppStorage("showsQuickControlsPanel") private var showsQuickControlsPanel = true
     @State private var showsQuickControlsSheet = false
+    @AppStorage(TempUnit.storageKey) private var temperatureUnit: TempUnit = .celsius
     /// Lives here so unsent text survives when the panel turns into a sheet.
     @State private var messageDraft: String?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -153,6 +154,8 @@ struct ContentView: View {
             .onChange(of: isConnected) { _, isConnected in
                 if !isConnected { showsQuickControlsSheet = false }
             }
+            // The Watch, widgets and Live Activity show the same unit.
+            .onChange(of: temperatureUnit) { bleModel.scheduleExternalStateSync() }
             .focusedSceneValue(\.appCommandContext, commandContext)
             .alert(
                 "Disconnect from \(bleModel.connectedDeviceName ?? ControllerName.fallback)?",
@@ -274,15 +277,26 @@ struct ContentView: View {
         #endif
         .toolbar {
             if isConnected {
-                ToolbarItem(placement: .primaryAction) {
-                    Button("Quick Controls", systemImage: "slider.horizontal.3") {
-                        quickControls.wrappedValue.toggle()
-                    }
-                    .help("Quick Controls")
+                #if targetEnvironment(macCatalyst)
+                ToolbarItem(placement: .primaryAction) { quickControlsButton }
+                #else
+                if #available(iOS 27, *) {
+                    // Stays in reach when a small or folded window moves other items to a menu.
+                    ToolbarItem(placement: .topBarPinnedTrailing) { quickControlsButton }
+                } else {
+                    ToolbarItem(placement: .primaryAction) { quickControlsButton }
                 }
+                #endif
             }
         }
         .background(Color(uiColor: .systemGroupedBackground))
+    }
+
+    private var quickControlsButton: some View {
+        Button("Quick Controls", systemImage: "slider.horizontal.3") {
+            quickControls.wrappedValue.toggle()
+        }
+        .help("Quick Controls")
     }
 
     private func settings(isActive: Bool) -> some View {

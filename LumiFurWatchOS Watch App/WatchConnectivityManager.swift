@@ -59,6 +59,8 @@ final class WatchConnectivityManager: NSObject, ObservableObject, WCSessionDeleg
     @Published private(set) var temperatureText = "--"
     @Published private(set) var temperatureC: Double?
     @Published private(set) var temperatureTimestamp: Date?
+    /// The unit chosen on the iPhone.
+    @Published private(set) var temperatureUnit: TempUnit = .celsius
     @Published private(set) var temperatureHistory: [TemperatureSample] = []
     @Published private(set) var isCommandInFlight = false
     @Published private(set) var errorMessage: String?
@@ -392,6 +394,7 @@ final class WatchConnectivityManager: NSObject, ObservableObject, WCSessionDeleg
         temperatureText = snapshot.temperatureText
         temperatureC = snapshot.temperatureC
         temperatureTimestamp = snapshot.temperatureTimestamp
+        temperatureUnit = snapshot.temperatureUnit ?? .celsius
 
         if let temperatureC = snapshot.temperatureC,
            let timestamp = snapshot.temperatureTimestamp {
@@ -431,7 +434,8 @@ final class WatchConnectivityManager: NSObject, ObservableObject, WCSessionDeleg
             customMessage: data["customMessage"] as? String ?? customMessage,
             temperatureText: data["temperatureText"] as? String ?? temperatureText,
             temperatureC: data["temperatureC"] as? Double ?? temperatureC,
-            temperatureTimestamp: data["temperatureTimestamp"] as? Date ?? temperatureTimestamp
+            temperatureTimestamp: data["temperatureTimestamp"] as? Date ?? temperatureTimestamp,
+            temperatureUnit: temperatureUnit
         ))
     }
 

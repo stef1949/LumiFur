@@ -19,7 +19,8 @@ extension AccessoryViewModel {
             customMessage: customMessage,
             connectedDeviceName: connectedDeviceName,
             temperatureCount: temperatureData.count,
-            lastTemperatureTimestamp: temperatureData.last?.timestamp
+            lastTemperatureTimestamp: temperatureData.last?.timestamp,
+            temperatureUnit: temperatureUnit
         )
     }
 
@@ -31,7 +32,8 @@ extension AccessoryViewModel {
             selectedView: selectedView,
             configuration: currentConfiguration(),
             customMessage: customMessage,
-            connectedDeviceName: connectedDeviceName
+            connectedDeviceName: connectedDeviceName,
+            temperatureUnit: temperatureUnit
         )
     }
 
@@ -113,7 +115,8 @@ extension AccessoryViewModel {
             temperatureChartData: Array(temperatureData.suffix(50).map(\.temperature)),
             sleepModeEnabled: sleepModeEnabled,
             auroraModeEnabled: auroraModeEnabled,
-            customMessage: customMessage
+            customMessage: customMessage,
+            temperatureUnit: temperatureUnit
         )
     }
 

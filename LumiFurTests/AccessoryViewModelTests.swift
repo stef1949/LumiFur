@@ -161,6 +161,32 @@ struct AccessoryViewModelLogicTests {
         #expect(!DashboardState.failed(message: "No controller").allowsControllerActions)
     }
 
+    @Test("Reconnecting ignores every controller but the chosen one")
+    func testReconnectTarget() {
+        let chosen = UUID(), lastUsed = UUID()
+        #expect(AccessoryViewModel.isReconnectTarget(chosen, state: .reconnecting, target: chosen.uuidString))
+        #expect(!AccessoryViewModel.isReconnectTarget(lastUsed, state: .reconnecting, target: chosen.uuidString))
+        #expect(!AccessoryViewModel.isReconnectTarget(chosen, state: .scanning, target: chosen.uuidString))
+        #expect(!AccessoryViewModel.isReconnectTarget(chosen, state: .reconnecting, target: nil))
+    }
+
+    @Test("The Watch and widgets get the chosen temperature unit, and older data still opens")
+    @MainActor
+    func testTemperatureUnitIsShared() throws {
+        let vm = makeViewModel()
+        #expect(vm.currentWatchSnapshot().temperatureUnit == .celsius)
+
+        UserDefaults(suiteName: "com.richies3d.LumiFur.tests.\(#function)")!
+            .set(TempUnit.fahrenheit.rawValue, forKey: TempUnit.storageKey)
+        #expect(vm.currentWatchSnapshot().temperatureUnit == .fahrenheit)
+        #expect(vm.currentWidgetSnapshot().temperatureUnit == .fahrenheit)
+
+        var old = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(vm.currentWatchSnapshot())) as? [String: Any])
+        #expect(old.removeValue(forKey: "temperatureUnit") != nil)
+        let decoded = try JSONDecoder().decode(WatchStateSnapshot.self, from: JSONSerialization.data(withJSONObject: old))
+        #expect(decoded.temperatureUnit == nil)
+    }
+
     @Test("Inline connection feedback can be dismissed")
     @MainActor
     func testClearFeedback() {
