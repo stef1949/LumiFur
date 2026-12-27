@@ -2,97 +2,448 @@
   "sourceLanguage" : "en",
   "strings" : {
     "%lld" : {
-
+      "shouldTranslate" : false
     },
     "%lld dBm" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld dBm"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld dBm"
+          }
+        }
+      }
     },
     "%llddBm" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld dBm"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld dBm"
+          }
+        }
+      }
     },
     "Advance to the next display view on your LumiFur device." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zeigt die nächste Ansicht auf deinem LumiFur-Gerät."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Passe à la vue suivante sur votre appareil LumiFur."
+          }
+        }
+      }
     },
     "Bluetooth is off" : {
-      "comment" : "Controller connection status. Keep it short."
+      "comment" : "Controller connection status. Keep it short.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bluetooth ist aus"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bluetooth désactivé"
+          }
+        }
+      }
     },
     "Change LumiFur View" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "LumiFur-Ansicht wechseln"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Changer la vue LumiFur"
+          }
+        }
+      }
     },
     "Changes the currently displayed view on the LumiFur device." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wechselt die aktuell angezeigte Ansicht auf dem LumiFur-Gerät."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Change la vue actuellement affichée sur l’appareil LumiFur."
+          }
+        }
+      }
     },
     "Connected" : {
-      "comment" : "Controller connection status."
+      "comment" : "Controller connection status.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Verbunden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Connecté"
+          }
+        }
+      }
     },
     "Connecting..." : {
-      "comment" : "Controller connection status."
+      "comment" : "Controller connection status.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Verbinden…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Connexion…"
+          }
+        }
+      }
     },
     "Controls and status for your LumiFur device." : {
-
+      "shouldTranslate" : false
     },
     "Disconnected" : {
-      "comment" : "Controller connection status."
+      "comment" : "Controller connection status.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Getrennt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Déconnecté"
+          }
+        }
+      }
     },
     "Failed to connect" : {
-      "comment" : "Controller connection status. Keep it short."
+      "comment" : "Controller connection status. Keep it short.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Verbindung fehlgeschlagen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Échec de connexion"
+          }
+        }
+      }
     },
     "Gauge" : {
-
+      "shouldTranslate" : false
     },
     "LumiFur" : {
-
+      "shouldTranslate" : false
     },
     "LumiFur Controller" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "LumiFur-Controller"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Contrôleur LumiFur"
+          }
+        }
+      }
     },
     "LumiFur Device" : {
-      "comment" : "Sample controller name, shown while the widget loads."
+      "comment" : "Sample controller name, shown while the widget loads.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "LumiFur-Gerät"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Appareil LumiFur"
+          }
+        }
+      }
     },
     "LumiFur Home Widget" : {
-
+      "shouldTranslate" : false
     },
     "LumiFur Status" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "LumiFur-Status"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "État de LumiFur"
+          }
+        }
+      }
     },
     "Monitor your LumiFur device connection and status." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Behalte Verbindung und Status deines LumiFur-Geräts im Blick."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Surveillez la connexion et l’état de votre appareil LumiFur."
+          }
+        }
+      }
     },
     "Next View" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nächste Ansicht"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vue suivante"
+          }
+        }
+      }
     },
     "No Controller" : {
-      "comment" : "Small widget: no controller is connected. One short line."
+      "comment" : "Small widget: no controller is connected. One short line.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kein Controller"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aucun contrôleur"
+          }
+        }
+      }
     },
     "No Controller Connected" : {
-      "comment" : "Widget: shown instead of the controller's name. One line."
+      "comment" : "Widget: shown instead of the controller's name. One line.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kein Controller verbunden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aucun contrôleur connecté"
+          }
+        }
+      }
     },
     "Options" : {
-
+      "comment" : "Live Activity label. Shares one row with two other labels, so keep it short.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Optionen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Options"
+          }
+        }
+      }
     },
     "Reading" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Messwert"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mesure"
+          }
+        }
+      }
     },
     "Reconnecting..." : {
-      "comment" : "Controller connection status."
+      "comment" : "Controller connection status.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Neu verbinden…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reconnexion…"
+          }
+        }
+      }
     },
     "Scanning..." : {
-      "comment" : "Controller connection status while searching over Bluetooth."
+      "comment" : "Controller connection status while searching over Bluetooth.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Suchen…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Recherche…"
+          }
+        }
+      }
     },
     "Signal: %lld dBm" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Signal: %lld dBm"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Signal : %lld dBm"
+          }
+        }
+      }
     },
     "Temperature" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Temperatur"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Température"
+          }
+        }
+      }
     },
     "Time" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zeit"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Heure"
+          }
+        }
+      }
     },
     "Unknown State" : {
-      "comment" : "Controller connection status when it can't be determined."
+      "comment" : "Controller connection status when it can't be determined.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Unbekannter Status"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "État inconnu"
+          }
+        }
+      }
     },
     "View: %lld" : {
-
+      "comment" : "The number of the display view shown on the visor. Shares one row with two other labels, so keep it short.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ansicht: %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vue : %lld"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
