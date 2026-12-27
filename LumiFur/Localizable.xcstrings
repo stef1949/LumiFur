@@ -50,7 +50,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "%@ téléversé"
+            "value" : "%@ envoyé"
           }
         }
       }
