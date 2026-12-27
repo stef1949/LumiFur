@@ -16,6 +16,26 @@ Please note we have a code of conduct, please follow it in all your interactions
 4. You may merge the Pull Request in once you have the sign-off of two other developers, or if you 
    do not have permission to do that, you may request the second reviewer to merge it for you.
 
+## Checking Translations
+
+LumiFur is in English, German and French. The German and French texts are drafts until someone who
+speaks the language well has checked them, and you don't need to know Swift to help.
+
+1. Open `LumiFur.xcodeproj` in Xcode and select a string catalog: `Localizable.xcstrings` or
+   `InfoPlist.xcstrings` in `LumiFur`, `LumiFur Widget` or `LumiFurWatchOS Watch App`.
+2. Choose German or French and look for texts marked **Needs Review**.
+3. Correct the text if needed, then right-click it and choose **Mark as Reviewed**.
+4. Open a pull request for one language at a time. A partial check is welcome.
+
+Keep these the same:
+
+- French uses "vous", German uses "du".
+- Keep placeholders such as `%@` and `%lld`, and keep labels short enough for the Watch.
+- Use the same word for the same thing everywhere: a face, the controller, the visor.
+- Don't translate the name LumiFur.
+
+If you'd rather not use Xcode, open a **Translation correction** issue instead.
+
 ## Code of Conduct
 
 ### Our Pledge

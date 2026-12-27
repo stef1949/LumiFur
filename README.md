@@ -53,6 +53,8 @@ LumiFur is an innovative iOS app designed to control LED and light systems for f
 
 Contributions to LumiFur are welcome! Please feel free to submit pull requests, create issues or spread the word.
 
+Do you speak German or French? [Help check the translations](docs/CONTRIBUTING.md#checking-translations).
+
 ## License
 
 [BSD-3-Clause]
