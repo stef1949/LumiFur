@@ -20,20 +20,31 @@ struct AppIcon: Identifiable, Equatable {
 
     // Use a stable ID instead of a random UUID
     var id: String { iconName ?? "primary" }
+
+    /// The icons this build registers. The Mac app has none: Xcode doesn't add them for Mac Catalyst.
+    static let registeredNames: Set<String> = {
+        let icons = Bundle.main.infoDictionary?["CFBundleIcons"] as? [String: Any]
+        let alternates = icons?["CFBundleAlternateIcons"] as? [String: Any]
+        return Set((alternates ?? [:]).keys)
+    }()
+
+    @MainActor static var canChange: Bool {
+        UIApplication.shared.supportsAlternateIcons && !registeredNames.isEmpty
+    }
 }
 
 // MARK: - Available icons
 
 let appIcons: [AppIcon] = [
     AppIcon(iconName: nil,            assetName: "AppIcon60x60",  displayName: LocalizedStringResource("Default", comment: "The default app icon, or the default boop behaviour.")),
-    AppIcon(iconName: "bluegreen",    assetName: "blueorange",    displayName: LocalizedStringResource("Blue Green", comment: "Name of an app icon.")),
-    AppIcon(iconName: "glassrainbow", assetName: "glassrainbow",  displayName: LocalizedStringResource("Glass Rainbow", comment: "Name of an app icon.")),
-    AppIcon(iconName: "lilaclight",   assetName: "lilaclight",    displayName: LocalizedStringResource("Lilac Light", comment: "Name of an app icon.")),
-    AppIcon(iconName: "monochrome",   assetName: "monochrome",    displayName: LocalizedStringResource("Monochrome", comment: "Name of an app icon.")),
-    AppIcon(iconName: "orangebow",    assetName: "orangebow",     displayName: LocalizedStringResource("Orange Bow", comment: "Name of an app icon.")),
-    AppIcon(iconName: "pinkbow",      assetName: "pinkbow",       displayName: LocalizedStringResource("Pink Bow", comment: "Name of an app icon.")),
-    AppIcon(iconName: "pinkpalette",  assetName: "pinkpalette",   displayName: LocalizedStringResource("Pink Palette", comment: "Name of an app icon.")),
-    AppIcon(iconName: "purplebow",    assetName: "purplebow",     displayName: LocalizedStringResource("Purple Bow", comment: "Name of an app icon."))
+    AppIcon(iconName: "bluegreen",    assetName: "bluegreenPreview", displayName: LocalizedStringResource("Blue Green", comment: "Name of an app icon.")),
+    AppIcon(iconName: "glassrainbow", assetName: "glassrainbowPreview", displayName: LocalizedStringResource("Glass Rainbow", comment: "Name of an app icon.")),
+    AppIcon(iconName: "lilaclight",   assetName: "lilaclightPreview", displayName: LocalizedStringResource("Lilac Light", comment: "Name of an app icon.")),
+    AppIcon(iconName: "monochrome",   assetName: "monochromePreview", displayName: LocalizedStringResource("Monochrome", comment: "Name of an app icon.")),
+    AppIcon(iconName: "orangebow",    assetName: "orangebowPreview", displayName: LocalizedStringResource("Orange Bow", comment: "Name of an app icon.")),
+    AppIcon(iconName: "pinkbow",      assetName: "pinkbowPreview", displayName: LocalizedStringResource("Pink Bow", comment: "Name of an app icon.")),
+    AppIcon(iconName: "pinkpalette",  assetName: "pinkpalettePreview", displayName: LocalizedStringResource("Pink Palette", comment: "Name of an app icon.")),
+    AppIcon(iconName: "purplebow",    assetName: "purplebowPreview", displayName: LocalizedStringResource("Purple Bow", comment: "Name of an app icon."))
 ]
 
 // MARK: - Icon Picker View
@@ -43,7 +54,6 @@ struct AppIconPickerView: View {
     @State private var isChangingIcon = false
     @State private var errorMessage: String?
 
-    @State private var availableAlternateIcons: Set<String> = []
     @ScaledMetric private var minimumWidth: CGFloat = 120
     var onIconChanged: ((String?) -> Void)?
 
@@ -63,7 +73,6 @@ struct AppIconPickerView: View {
         .navigationTitle("App Icon")
         .onAppear {
             currentIconName = UIApplication.shared.alternateIconName
-            availableAlternateIcons = configuredAlternateIconNames()
         }
         .alert("Error changing icon", isPresented: Binding(
             get: { errorMessage != nil },
@@ -114,15 +123,6 @@ struct AppIconPickerView: View {
         .disabled(isChangingIcon)
     }
 
-    private func configuredAlternateIconNames() -> Set<String> {
-        guard let info = Bundle.main.infoDictionary,
-              let iconsDict = info["CFBundleIcons"] as? [String: Any],
-              let alternates = iconsDict["CFBundleAlternateIcons"] as? [String: Any] else {
-            return []
-        }
-        return Set(alternates.keys)
-    }
-
     private func changeIcon(to icon: AppIcon) {
         // If already selected, do nothing
         guard icon.iconName != currentIconName else { return }
@@ -135,7 +135,7 @@ struct AppIconPickerView: View {
             self.errorMessage = String(localized: "This device does not support alternate app icons.")
             return
         }
-        if let name = icon.iconName, !availableAlternateIcons.contains(name) {
+        if let name = icon.iconName, !AppIcon.registeredNames.contains(name) {
             isChangingIcon = false
             Logger().error("Missing CFBundleAlternateIcons entry for \(name, privacy: .public) in Info.plist")
             errorMessage = String(localized: "This icon is unavailable.")
