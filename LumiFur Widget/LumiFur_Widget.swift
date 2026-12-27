@@ -246,11 +246,15 @@ struct MediumWidgetView: View {
                 // --- INTERACTIVE BUTTON ---
                 Button(intent: ChangeLumiFurViewIntent()) { // Create instance of the intent
                     Label {
-                        Text(LocalizedStringResource(
-                            "nextView.short",
-                            defaultValue: "Next View",
-                            comment: "Button in the medium widget that shows the next view. Very little room: about 9 characters. VoiceOver reads the full \"Next View\" text instead."
-                        ))
+                        // English has no short form, so it looks the same either way.
+                        ViewThatFits(in: .horizontal) {
+                            Text("Next View")
+                            Text(LocalizedStringResource(
+                                "nextView.short",
+                                defaultValue: "Next View",
+                                comment: "Short form of \"Next View\" on a small button in the medium widget, used when the full text does not fit. At most about 6 characters. VoiceOver reads the full text."
+                            ))
+                        }
                     } icon: {
                         Image(systemName: "arrow.right.circle")
                     }

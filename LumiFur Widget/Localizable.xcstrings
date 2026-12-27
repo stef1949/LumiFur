@@ -263,7 +263,7 @@
       }
     },
     "nextView.short" : {
-      "comment" : "Button in the medium widget that shows the next view. Very little room: about 9 characters. VoiceOver reads the full \"Next View\" text instead.",
+      "comment" : "Short form of \"Next View\" on a small button in the medium widget, used when the full text does not fit. At most about 6 characters. VoiceOver reads the full text.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "de" : {
@@ -281,7 +281,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Suivante"
+            "value" : "Suiv."
           }
         }
       }
