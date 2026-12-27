@@ -158,11 +158,18 @@ extension AccessoryViewModel {
             logger.warning("Live Activities are disabled for LumiFur")
             return
         }
-        guard let targetPeripheral, isConnected else { return }
+        guard isConnected else { return }
+        var name = targetPeripheral?.name
+        #if DEBUG
+        if DemoMode.isActive { name = DemoMode.controllerName }
+        else if targetPeripheral == nil { return }
+        #else
+        if targetPeripheral == nil { return }
+        #endif
 
         do {
             let activity = try Activity<LumiFur_WidgetAttributes>.request(
-                attributes: LumiFur_WidgetAttributes(name: targetPeripheral.name ?? ControllerName.fallback),
+                attributes: LumiFur_WidgetAttributes(name: name ?? ControllerName.fallback),
                 content: .init(state: createContentState(), staleDate: nil),
                 pushType: nil
             )

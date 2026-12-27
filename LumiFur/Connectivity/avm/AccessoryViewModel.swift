@@ -1643,6 +1643,12 @@ extension AccessoryViewModel {
             defaults: DemoMode.defaults
         )
         model.applyDemo(mode)
+        model.scheduleExternalStateSync() // Simulators only. See the guard inside.
+        #if targetEnvironment(simulator)
+        if #available(iOS 16.1, *), mode == .connected {
+            Task { await model.startLumiFur_WidgetLiveActivity() }
+        }
+        #endif
         return model
     }
 

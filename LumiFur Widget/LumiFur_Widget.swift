@@ -18,7 +18,7 @@ struct Provider: TimelineProvider {
     }
 
     func getSnapshot(in context: Context, completion: @escaping (LumiFurEntry) -> Void) {
-        completion(makeEntry())
+        completion(context.isPreview ? .example : makeEntry())
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<LumiFurEntry>) -> Void) {
@@ -36,6 +36,26 @@ struct Provider: TimelineProvider {
 struct LumiFurEntry: TimelineEntry {
     let date = Date()
     let snapshot: WidgetSnapshot
+}
+
+extension LumiFurEntry {
+    /// What the widget gallery shows, whether or not a controller is connected.
+    static var example: LumiFurEntry {
+        var snapshot = WidgetSnapshot.placeholder
+        snapshot.isConnected = true
+        snapshot.connectionStatus = ConnectionState.connected.rawValue
+        snapshot.selectedView = 5
+        snapshot.signalStrength = -60
+        snapshot.temperatureUnit = WidgetSnapshotStore().loadSnapshot()?.temperatureUnit
+        snapshot.temperatureHistory = (0...60).map { index in
+            let position = Double(index)
+            return TemperatureData(
+                timestamp: Date.now.addingTimeInterval((position - 60) * 5),
+                temperature: 33.5 + sin(position / 9) * 1.6 + position * 0.03
+            )
+        }
+        return LumiFurEntry(snapshot: snapshot)
+    }
 }
 
 /// Both the timeline and the Live Activity use one-based face numbers.
@@ -213,37 +233,24 @@ struct LumiFur_Widget: Widget {
 }
 
 #if DEBUG
-private extension LumiFurEntry {
-    static var connected: LumiFurEntry {
-        var snapshot = WidgetSnapshot.placeholder
-        snapshot.isConnected = true
-        snapshot.connectionStatus = ConnectionState.connected.rawValue
-        snapshot.controllerName = DemoMode.controllerName
-        snapshot.temperatureHistory = DemoMode.temperatureHistory()
-        snapshot.selectedView = 5
-        snapshot.signalStrength = -81
-        return LumiFurEntry(snapshot: snapshot)
-    }
-}
-
 #Preview(as: .systemSmall) {
     LumiFur_Widget()
 } timeline: {
-    LumiFurEntry.connected
+    LumiFurEntry.example
     LumiFurEntry(snapshot: .placeholder)
 }
 
 #Preview(as: .systemMedium) {
     LumiFur_Widget()
 } timeline: {
-    LumiFurEntry.connected
+    LumiFurEntry.example
     LumiFurEntry(snapshot: .placeholder)
 }
 
 #Preview(as: .systemLarge) {
     LumiFur_Widget()
 } timeline: {
-    LumiFurEntry.connected
+    LumiFurEntry.example
     LumiFurEntry(snapshot: .placeholder)
 }
 #endif
