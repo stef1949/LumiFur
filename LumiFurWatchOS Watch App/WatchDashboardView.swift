@@ -108,10 +108,27 @@ private struct PhoneProblemRow: View {
 private struct ControllerStatusRow: View {
     @EnvironmentObject private var model: WatchConnectivityManager
 
-    private var detail: String {
-        let status = model.controllerState.localizedLabel
-        guard model.controllerState.isConnected, let celsius = model.temperatureC else { return status }
-        return Reading.temperature(celsius: celsius)
+    private var status: String { model.controllerState.localizedLabel }
+
+    private var temperature: String? {
+        guard model.controllerState.isConnected else { return nil }
+        return model.temperatureC.map { Reading.temperature(celsius: $0) }
+    }
+
+    /// One line, or two on small watches and in longer languages.
+    @ViewBuilder
+    private var detail: some View {
+        if let temperature {
+            ViewThatFits(in: .horizontal) {
+                Text(verbatim: "\(status) · \(temperature)").lineLimit(1)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(verbatim: status)
+                    Text(verbatim: temperature)
+                }
+            }
+        } else {
+            Text(verbatim: status)
+        }
     }
 
     var body: some View {
@@ -121,12 +138,12 @@ private struct ControllerStatusRow: View {
                 .frame(width: rowIconWidth)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: model.controllerName ?? detail)
+                Text(verbatim: model.controllerName ?? status)
                     .font(.headline)
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
                 if model.controllerName != nil {
-                    Text(verbatim: detail)
+                    detail
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -135,8 +152,8 @@ private struct ControllerStatusRow: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: [
             model.controllerName ?? ControllerName.fallback,
-            model.controllerState.localizedLabel,
-            model.controllerState.isConnected ? detail : nil
+            status,
+            temperature
         ].compactMap(\.self).joined(separator: ", ")))
     }
 }
