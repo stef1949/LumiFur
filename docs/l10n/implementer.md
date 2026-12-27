@@ -18,7 +18,7 @@ Branch `l10n/implementer`, based on `d5c0031`. Nothing was pushed or merged.
 
 Line numbers are the start of each change on this branch.
 
-- `LumiFur Widget/LumiFur_Widget.swift`: 39, 61, 78, 82, 126, 135, 184, 195, 262, 266, 294, 305, 375
+- `LumiFur Widget/LumiFur_Widget.swift`: 39, 61, 78, 82, 126, 135, 151, 190, 201, 248, 262, 281, 285, 313, 324, 394
 - `LumiFur Widget/LumiFur_WidgetLiveActivity.swift`: 122, 310, 344, 355
 - `LumiFur.xcodeproj/project.pbxproj`: 209, 717, 947, 979
 - `LumiFur/About Page/InfoView.swift`: 14, 122, 124
@@ -66,7 +66,22 @@ Line numbers are the start of each change on this branch.
 - Keys used only by unused code, and texts such as "LumiFur", "UwU" and "°C", are marked `shouldTranslate = false`.
 - Nothing in the app is counted, so there are no plural variations.
 
+## Changes after the review
+
+The numbers are the reviewer's problem numbers in `docs/l10n/reviewer.md`. All other problems are left for the owner.
+
+- **1, Fancy Mode:** now "Effektmodus" / "Mode effets visuels". The translator comment says it affects the app only, not the visor. The switch does the same as before.
+- **2, widget text cut off:**
+  - Medium widget button: shows the full "Next View" text where it fits, otherwise the short form "Weiter" / "Suiv." (new key `nextView.short`). VoiceOver always reads the full text.
+  - Small widget: shows "View: 23" where it fits, otherwise only "23" next to the display icon. VoiceOver always reads "View: 23".
+  - Shrinking the text with `minimumScaleFactor` was tried and dropped. It also made text smaller where it already fitted, in English too.
+- **4, "Bluetooth Unavailable":** German is now "Bluetooth nicht verfügbar".
+- **5, French upload wording:** "%@ uploaded" is now "%@ envoyé". All upload texts use envoi / envoyer.
+- **6, "Bluetooth Permission":** now "Bluetooth-Zugriff nötig" / "Accès Bluetooth requis".
+
 ## What was run
+
+These are the results after the review changes.
 
 Xcode 27.3, `CODE_SIGNING_ALLOWED=NO`.
 
@@ -75,18 +90,30 @@ Xcode 27.3, `CODE_SIGNING_ALLOWED=NO`.
 | Scheme `LumiFur`, generic iOS Simulator (with widget) | Build succeeded |
 | Scheme `LumiFur`, generic Mac Catalyst | Build succeeded |
 | Scheme `LumiFurWatchOS Watch App`, generic watchOS Simulator | Build succeeded |
-| `LumiFurTests`, iPhone 17, iOS 27.0, English | 11 passed after the test repair, 11 passed at the end |
+| `LumiFurTests`, iPhone 17, iOS 27.0, English | 13 passed: 11 Swift Testing tests and 2 XCTest template tests |
 | `LumiFurWatchOS Watch AppTests`, watchOS 27.0, English | 9 passed, same as the audit baseline |
-| `de.lproj` and `fr.lproj` in the built app, widget and Watch app | Present, with Localizable and InfoPlist strings (app 342 + 5, widget 26 + 1, Watch 97 + 3) |
+| `de.lproj` and `fr.lproj` in the built app, widget and Watch app | Present, with Localizable and InfoPlist strings (app 342 + 5, widget 27 + 1, Watch 97 + 3) |
 | Script check of all catalogs | No missing translation, no placeholder mismatch, no stale key |
 | Second `-exportLocalizations` run (de, fr) | Exit 0, catalogs unchanged |
 | `git diff d5c0031` | No change to `AccessoryCommandEncoder.swift`, `SharedOptions.swift`, `WatchOSConnectivity.swift`, UUIDs, raw values or saved keys |
 
 The Mac Catalyst build has no widget inside it. The project does not embed it there.
 
+An earlier version of this report said 11 `LumiFurTests`. The reviewer's 13 is right. Xcode logs the two test systems separately, and only the Swift Testing count was read. The two others, `testExample` and `testPerformanceExample` in `LumiFurTests.swift`, are empty templates. They ran and passed each time.
+
+One Watch test run stopped before any test started, because Apple's asset compiler crashed while two builds ran at once. The same commit passed when run again alone.
+
+Looked at in the Simulator (iPhone 17, iOS 27.0):
+
+- The toolbar states "Bluetooth-Zugriff nötig", "Bluetooth nicht verfügbar" and "Accès Bluetooth requis" fit. The states were forced in a temporary copy of the app.
+- The small and medium widgets in the real widget gallery, in German and French. Nothing named in problem 2 is cut.
+- The same widgets drawn in a test app, in German, French and English, 141 to 170 points high and with view numbers 1, 23 and 200. The view number is always complete.
+- At normal text size, English is identical pixel for pixel to before. The one exception is view 200 in the 141 point widget, where "View: 2…" is now "200".
+
 ## Not checked
 
-- The app was not opened in German or French. No layout was looked at on a screen.
+- Only the toolbar states and widgets above were looked at on a screen. The reviewer checked the other screens before these changes.
+- At 292 points wide, the size used with Display Zoom on the smallest iPhones, the medium widget button is still cut in every language. English shows "N…" there, as before.
 - No test with a real controller, a paired Watch or a real Live Activity.
 - UI tests were not run.
 - Unit tests ran in English only, on iOS 27.0 and watchOS 27.0 with the deployment target raised on the command line.
@@ -113,7 +140,8 @@ The Mac Catalyst build has no widget inside it. The project does not embed it th
 ## Check these translations first
 
 - Glossary terms in context: "Polarlichtmodus", "Mode Aurore", "Maul-Helligkeit", "Luminosité de gueule forcée".
-- "Fancy Mode": "Fancy-Modus" / "Mode Fancy". The meaning is unclear.
+- "Fancy Mode": "Effektmodus" / "Mode effets visuels".
+- "Next View", short form: "Weiter" / "Suiv.".
 - "Boop Behavior", "Advanced Boop 1/2/4".
 - "Waveshare Brightness Boost" and "Auto-Brightness Floor".
 - "Accessory" and "Peripheral": German uses "Gerät"; French uses "accessoire" and "périphérique".
