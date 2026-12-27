@@ -744,7 +744,7 @@ struct ContentView: View {
                     bleModel.sendScrollText(customMessageText)
                 }
             }
-            HStack(spacing: 12) {
+            HStack(spacing: 5) {
                 Text("Speed")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -752,6 +752,7 @@ struct ContentView: View {
                     Button("\(s)") {
                         bleModel.sendScrollSpeed(UInt8(s))
                     }
+                    .font(.subheadline)
                     .buttonStyle(.bordered)
                     .disabled(!bleModel.isConnected)
                 }

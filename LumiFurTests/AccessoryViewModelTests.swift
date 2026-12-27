@@ -238,3 +238,16 @@ struct ScrollMessageLengthTests {
         #expect(parsed == String(repeating: "ü", count: 31))
     }
 }
+
+@Suite("Scroll speed")
+struct ScrollSpeedTests {
+    @Test("Speeds are sent unchanged in a two-byte packet", arguments: [UInt8(1), 50, 100, 150, 200, 250, 255])
+    func testSpeedIsUnchanged(speed: UInt8) {
+        #expect(AccessoryCommandEncoder.scrollSpeed(speed) == Data([0x02, speed]))
+    }
+
+    @Test("Zero becomes 1")
+    func testZeroSpeed() {
+        #expect(AccessoryCommandEncoder.scrollSpeed(0) == Data([0x02, 1]))
+    }
+}
