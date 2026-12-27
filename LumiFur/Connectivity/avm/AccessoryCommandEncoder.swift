@@ -1,5 +1,35 @@
 import Foundation
 
+// MARK: - ScrollMessageLimit
+
+/// The visor's size limit for the custom message. The encoder and the message popover both use it.
+enum ScrollMessageLimit {
+    /// The most UTF-8 bytes of text that fit in one message. "ü" uses 2 bytes and an emoji 4 or more.
+    static let maxBytes = 63
+
+    /// The start of `text` that fits. It only cuts between whole characters, so accents and emoji stay complete.
+    static func fittingPrefix(of text: String) -> Substring {
+        var bytes = 0
+        var end = text.startIndex
+        while end < text.endIndex {
+            bytes += text[end].utf8.count
+            guard bytes <= maxBytes else { break }
+            end = text.index(after: end)
+        }
+        return text[..<end]
+    }
+
+    static func isTooLong(_ text: String) -> Bool {
+        text.utf8.count > maxBytes
+    }
+
+    /// The share of the space that is still free, from 1 (empty) to 0 (full or too long), rounded down to whole percent.
+    static func freeShare(for text: String) -> Double {
+        let free = max(0, maxBytes - text.utf8.count)
+        return Double(free * 100 / maxBytes) / 100
+    }
+}
+
 // MARK: - AccessoryCommandEncoder
 
 /// Encodes UI actions into the BLE wire format expected by the accessory.
@@ -58,11 +88,10 @@ enum AccessoryCommandEncoder {
         Data([UInt8(clamping: view)])
     }
 
-    /// Encodes the scrolling text command.
+    /// Encodes the scrolling text command. Text over `ScrollMessageLimit.maxBytes` is cut between whole characters.
     static func scrollText(_ text: String) -> Data {
-        let payload = (text.data(using: .utf8) ?? Data()).prefix(63)
         var packet = Data([0x01])
-        packet.append(payload)
+        packet.append(contentsOf: ScrollMessageLimit.fittingPrefix(of: text).utf8)
         return packet
     }
 

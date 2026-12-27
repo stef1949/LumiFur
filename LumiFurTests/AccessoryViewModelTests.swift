@@ -177,3 +177,64 @@ struct AccessoryViewModelLogicTests {
         #expect(!vm.showError)
     }
 }
+
+@Suite("Scroll message length")
+struct ScrollMessageLengthTests {
+    /// The text the visor receives: everything after the 0x01 command byte.
+    private func sentText(_ text: String) -> String? {
+        let packet = AccessoryCommandEncoder.scrollText(text)
+        #expect(packet.first == 0x01)
+        #expect(packet.count <= 1 + 63)
+        return String(data: packet.dropFirst(), encoding: .utf8)
+    }
+
+    @Test("Messages that fit are sent byte for byte", arguments: [
+        "", "Hi", "Grüße!", "C’est l’été", "👩‍👩‍👧 e\u{301}", String(repeating: "a", count: 62), String(repeating: "a", count: 63)
+    ])
+    func testShortMessagesAreUnchanged(text: String) {
+        #expect(AccessoryCommandEncoder.scrollText(text) == Data([0x01]) + Data(text.utf8))
+        #expect(!ScrollMessageLimit.isTooLong(text))
+    }
+
+    @Test("Empty text sends only the command byte")
+    func testEmptyMessage() {
+        #expect(AccessoryCommandEncoder.scrollText("") == Data([0x01]))
+        #expect(ScrollMessageLimit.freeShare(for: "") == 1)
+    }
+
+    @Test("The limit is 63 bytes")
+    func testLimit() {
+        let full = String(repeating: "a", count: 63)
+        #expect(sentText(full) == full)
+        #expect(!ScrollMessageLimit.isTooLong(full))
+        #expect(ScrollMessageLimit.freeShare(for: full) == 0)
+
+        #expect(sentText(full + "b") == full)
+        #expect(ScrollMessageLimit.isTooLong(full + "b"))
+        #expect(ScrollMessageLimit.freeShare(for: full + "b") == 0)
+    }
+
+    @Test("A character that crosses the limit is left out whole", arguments: [
+        "ü", "’", "🦊", "e\u{301}", "👩‍👩‍👧", "🏳️‍🌈", "🇩🇪"
+    ])
+    func testCharacterCrossingLimit(character: String) {
+        // From one byte that fits to all but one byte.
+        for fittingBytes in 1..<character.utf8.count {
+            let start = String(repeating: "a", count: 63 - fittingBytes)
+            #expect(sentText(start + character + "z") == start)
+            #expect(ScrollMessageLimit.isTooLong(start + character))
+        }
+        let start = String(repeating: "a", count: 63 - character.utf8.count)
+        #expect(sentText(start + character + "z") == start + character)
+    }
+
+    @Test("A long accented message survives the echo from the visor")
+    func testLongAccentedMessageRoundTrip() {
+        // The 63rd byte is the first half of an "ü".
+        let message = String(repeating: "ü", count: 40)
+        let echo = AccessoryCommandEncoder.scrollText(message).dropFirst()
+        let parsed = AccessoryNotificationParser.scrollText(from: Data(echo))
+        #expect(!parsed.isEmpty)
+        #expect(parsed == String(repeating: "ü", count: 31))
+    }
+}
