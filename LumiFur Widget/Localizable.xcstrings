@@ -13,6 +13,9 @@
     "Advance to the next display view on your LumiFur device." : {
 
     },
+    "Bluetooth is off" : {
+      "comment" : "Controller connection status. Keep it short."
+    },
     "Change LumiFur View" : {
 
     },
@@ -20,18 +23,21 @@
 
     },
     "Connected" : {
-
+      "comment" : "Controller connection status."
+    },
+    "Connecting..." : {
+      "comment" : "Controller connection status."
     },
     "Controls and status for your LumiFur device." : {
 
     },
     "Disconnected" : {
-
+      "comment" : "Controller connection status."
+    },
+    "Failed to connect" : {
+      "comment" : "Controller connection status. Keep it short."
     },
     "Gauge" : {
-
-    },
-    "LF-052618" : {
 
     },
     "LumiFur" : {
@@ -39,6 +45,9 @@
     },
     "LumiFur Controller" : {
 
+    },
+    "LumiFur Device" : {
+      "comment" : "Sample controller name, shown while the widget loads."
     },
     "LumiFur Home Widget" : {
 
@@ -52,11 +61,23 @@
     "Next View" : {
 
     },
+    "No Controller" : {
+      "comment" : "Small widget: no controller is connected. One short line."
+    },
+    "No Controller Connected" : {
+      "comment" : "Widget: shown instead of the controller's name. One line."
+    },
     "Options" : {
 
     },
     "Reading" : {
 
+    },
+    "Reconnecting..." : {
+      "comment" : "Controller connection status."
+    },
+    "Scanning..." : {
+      "comment" : "Controller connection status while searching over Bluetooth."
     },
     "Signal: %lld dBm" : {
 
@@ -66,6 +87,9 @@
     },
     "Time" : {
 
+    },
+    "Unknown State" : {
+      "comment" : "Controller connection status when it can't be determined."
     },
     "View: %lld" : {
 
