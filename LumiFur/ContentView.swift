@@ -81,6 +81,19 @@ struct AppInfo {
     }
 }
 
+#if targetEnvironment(macCatalyst)
+/// In the accent colour, and white on the selected row, where the system would draw it black.
+private struct SidebarIcon: View {
+    let systemName: String
+    @Environment(\.backgroundProminence) private var prominence
+
+    var body: some View {
+        Image(systemName: systemName)
+            .foregroundStyle(prominence == .increased ? AnyShapeStyle(.white) : AnyShapeStyle(.tint))
+    }
+}
+#endif
+
 // MARK: ContentView
 struct ContentView: View {
     @ObservedObject var bleModel: AccessoryViewModel
@@ -102,6 +115,7 @@ struct ContentView: View {
     #if targetEnvironment(macCatalyst)
     @State private var sidebarVisibility: NavigationSplitViewVisibility = .all
     @State private var fitsSidebar = true
+    @State private var lastResize = Date.distantPast
     /// The person's own choice, which a small window overrides but doesn't change.
     @State private var wantsSidebar = true
     #endif
@@ -187,7 +201,7 @@ struct ContentView: View {
         NavigationSplitView(columnVisibility: $sidebarVisibility) {
             List(selection: $selectedSidebarItem) {
                 ForEach(SidebarItem.visibleCases) { item in
-                    Label { Text(item.title) } icon: { Image(systemName: item.iconName) }
+                    Label { Text(item.title) } icon: { SidebarIcon(systemName: item.iconName) }
                         .tag(item)
                 }
             }
@@ -206,19 +220,26 @@ struct ContentView: View {
             }
         }
         .navigationSplitViewStyle(.balanced)
-        .onAppear(perform: hideWindowTitle)
         // Below this, the faces and Quick Controls no longer fit next to the sidebar.
         .onGeometryChange(for: Bool.self) { $0.size.width >= 960 } action: { fits in
             fitsSidebar = fits
             sidebarVisibility = fits && wantsSidebar ? .all : .detailOnly
         }
-        .onChange(of: sidebarVisibility) {
-            // The system may also hide the sidebar while the window shrinks, before the new size
-            // is known. Wait for the size, so that isn't mistaken for the person's choice.
-            Task { if fitsSidebar { wantsSidebar = sidebarVisibility != .detailOnly } }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { _ in lastResize = .now }
+        .onChange(of: sidebarVisibility) { _, visibility in
+            // The system also shows and hides the sidebar while the window is resized. Wait until
+            // the new size is known, so that isn't mistaken for the person's choice.
+            Task {
+                if fitsSidebar {
+                    wantsSidebar = visibility != .detailOnly
+                } else if visibility != .detailOnly, lastResize.timeIntervalSinceNow > -0.5 {
+                    sidebarVisibility = .detailOnly
+                }
+            }
         }
         // Much narrower, and the split view turns into a single column with a back button.
         .frame(minWidth: 780, minHeight: 520)
+        .toggleStyle(.switch) // Checkboxes would sit in front of the icon tiles.
         #else
         TabView(selection: $selectedSidebarItem) {
             if SidebarItem.isCustomEditorAvailable {
@@ -244,15 +265,6 @@ struct ContentView: View {
         }
         #endif
     }
-
-    #if targetEnvironment(macCatalyst)
-    /// The window title would only repeat the app's name above the screen's own title.
-    private func hideWindowTitle() {
-        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
-            scene.titlebar?.titleVisibility = .hidden
-        }
-    }
-    #endif
 
     private func tabLabel(_ item: SidebarItem) -> some View {
         Label {

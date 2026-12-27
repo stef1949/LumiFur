@@ -138,7 +138,7 @@ struct CustomMessageSection: View {
             HStack {
                 Button(role: .destructive, action: clear) {
                     Text("Clear")
-                        .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                        .frame(minWidth: DesignMetrics.targetSize, minHeight: DesignMetrics.targetSize, alignment: .leading)
                         .contentShape(Rectangle())
                 }
                     .disabled(text.isEmpty && message.isEmpty)
@@ -146,19 +146,22 @@ struct CustomMessageSection: View {
                 Button(action: send) {
                     Text("Send")
                         .fontWeight(.semibold)
-                        .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                        .frame(minWidth: DesignMetrics.targetSize, minHeight: DesignMetrics.targetSize, alignment: .trailing)
                         .contentShape(Rectangle())
                 }
                     .disabled(isBlank)
             }
             .buttonStyle(.borderless)
+            #if !targetEnvironment(macCatalyst)
             .padding(.vertical, -10) // The buttons fill the height of the row.
+            #endif
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("Speed")
                     .accessibilityHidden(true)
                 speedButtons
             }
+            .padding(.vertical, DesignMetrics.tallRowPadding)
         } header: {
             Text("Custom Message")
         } footer: {

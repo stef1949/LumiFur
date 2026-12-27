@@ -33,24 +33,26 @@ struct StrobeControlsView: View {
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
 
-            Toggle("Enabled", isOn: enabledBinding)
-                .frame(minHeight: 44)
-            ColorPicker("Colour", selection: colorBinding, supportsOpacity: false)
-                .frame(minHeight: 44)
-                .disabled(!bleModel.strobeEnabled)
+            row(Text("Enabled")) {
+                Toggle("Enabled", isOn: enabledBinding)
+            }
+            row(Text("Colour")) {
+                ColorPicker("Colour", selection: colorBinding, supportsOpacity: false)
+            }
+            .disabled(!bleModel.strobeEnabled)
 
             VStack(alignment: .leading, spacing: DesignMetrics.tightSpacing) {
                 let duration = Text("\(bleModel.strobeCycleMs) ms")
-                LabeledContent {
-                    duration.monospacedDigit()
-                } label: {
+                HStack {
                     Text("Cycle", comment: "Length of a strobe flash cycle in milliseconds.")
+                    Spacer()
+                    duration.monospacedDigit().foregroundStyle(.secondary)
                 }
                 .accessibilityHidden(true)
                 Slider(value: cycleBinding, in: 20...2000) { Text("Cycle") }
                     .labelsHidden()
                     .accessibilityValue(duration)
-                    .frame(minHeight: 44)
+                    .frame(minHeight: DesignMetrics.targetSize)
                     .disabled(!bleModel.strobeEnabled)
                 Text("Shorter cycles make the strobe flash faster.")
                     .font(.footnote)
@@ -65,6 +67,16 @@ struct StrobeControlsView: View {
             }
         }
         .padding(DesignMetrics.groupSpacing)
+    }
+
+    /// Keeps the control at the trailing edge; outside a form, the Mac puts it right after its label.
+    private func row(_ label: Text, @ViewBuilder control: () -> some View) -> some View {
+        HStack {
+            label.accessibilityHidden(true)
+            Spacer()
+            control().labelsHidden()
+        }
+        .frame(minHeight: DesignMetrics.targetSize)
     }
 
     private var enabledBinding: Binding<Bool> {

@@ -104,6 +104,7 @@ struct RootView: View {
             #if targetEnvironment(macCatalyst)
             .sheet(isPresented: $showOnboarding, onDismiss: completeOnboarding) {
                 OnboardingView(onComplete: completeOnboarding)
+                    .screenSheetSize()
             }
             #else
             .fullScreenCover(isPresented: $showOnboarding, onDismiss: completeOnboarding) {
@@ -121,6 +122,7 @@ struct RootView: View {
                         }
                     }
                 )
+                .screenSheetSize()
             }
             .onAppear(perform: updateLaunchPresentation)
             .onChange(of: completedOnboardingVersion) { _, version in

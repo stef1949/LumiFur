@@ -18,8 +18,23 @@ enum DesignMetrics {
     #if os(watchOS)
     static let tileRadius: CGFloat = 14
     #else
+    #if targetEnvironment(macCatalyst)
+    // The corners of a list on the Mac, so cards and tiles match the groups next to them.
+    static let tileRadius: CGFloat = 12
+    static let cardRadius: CGFloat = 12
+    #else
     static let tileRadius: CGFloat = 20
     static let cardRadius: CGFloat = 26
+    #endif
+    /// The smallest height of something to tap, or to click on the Mac.
+    #if targetEnvironment(macCatalyst)
+    static let targetSize: CGFloat = 28
+    /// Above and below a row with more than one line. The Mac adds less by itself.
+    static let tallRowPadding: CGFloat = 4
+    #else
+    static let targetSize: CGFloat = 44
+    static let tallRowPadding: CGFloat = 0
+    #endif
     /// Text and recovery screens stop growing here in wide windows.
     static let readableWidth: CGFloat = 520
     #endif
@@ -37,6 +52,21 @@ extension View {
     /// Large, so it's easy to hit one-handed or in the suit.
     func mainActionStyle() -> some View {
         modifier(MainActionStyle())
+    }
+
+    /// A sheet that shows a whole screen. On the Mac the standard size cuts its content short.
+    @ViewBuilder
+    func screenSheetSize() -> some View {
+        #if targetEnvironment(macCatalyst)
+        if #available(iOS 18, *) {
+            // As tall as the smallest window.
+            frame(width: 560, height: 520).presentationSizing(.fitted)
+        } else {
+            self
+        }
+        #else
+        self
+        #endif
     }
 
     /// Keeps a list or document readable in wide windows. The whole window still scrolls.

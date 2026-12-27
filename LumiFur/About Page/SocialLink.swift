@@ -8,18 +8,33 @@ struct SocialLink: View {
 
     var body: some View {
         Link(destination: UIApplication.shared.canOpenURL(appURL) ? appURL : webURL) {
-            Label {
-                Text(verbatim: name)
-            } icon: {
-                Image(imageName)
-                    .renderingMode(.template)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 24, height: 24)
-                    .accessibilityHidden(true)
-            }
+            label
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
+    }
+
+    private var label: some View {
+        #if targetEnvironment(macCatalyst)
+        HStack(spacing: 8) { // As in SettingsLabel.
+            icon(size: 20)
+            Text(verbatim: name)
+        }
+        #else
+        Label {
+            Text(verbatim: name)
+        } icon: {
+            icon(size: 24)
+        }
+        #endif
+    }
+
+    private func icon(size: CGFloat) -> some View {
+        Image(imageName)
+            .renderingMode(.template)
+            .resizable()
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
     }
 }

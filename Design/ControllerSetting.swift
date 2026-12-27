@@ -50,7 +50,11 @@ struct SettingsIcon: View {
     let systemImage: String
     let color: Color
 
+    #if targetEnvironment(macCatalyst)
+    @ScaledMetric(relativeTo: .body) private var size: CGFloat = 20
+    #else
     @ScaledMetric(relativeTo: .body) private var size: CGFloat = 29
+    #endif
 
     var body: some View {
         Image(systemName: systemImage)
@@ -77,10 +81,18 @@ struct SettingsLabel: View {
     }
 
     var body: some View {
+        #if targetEnvironment(macCatalyst)
+        // A Label's icon column in a Mac list is narrower than the tile.
+        HStack(spacing: 8) {
+            icon
+            Text(title)
+        }
+        #else
         Label {
             Text(title)
         } icon: {
             icon
         }
+        #endif
     }
 }

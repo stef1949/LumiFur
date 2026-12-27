@@ -134,12 +134,14 @@ struct SettingsView: View {
         #endif
         .sheet(isPresented: $showOTAUpdate) {
             OTAUpdateView(viewModel: bleModel, releaseViewModel: releaseViewModel)
+                .screenSheetSize()
         }
         #if targetEnvironment(macCatalyst)
         .sheet(isPresented: $showOnboarding) {
             OnboardingView {
                 showOnboarding = false
             }
+            .screenSheetSize()
         }
         #else
         .fullScreenCover(isPresented: $showOnboarding) {
@@ -498,7 +500,7 @@ private struct ControllerLists: View {
                     Text("Connect").foregroundStyle(.tint)
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: DesignMetrics.targetSize, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -737,8 +739,9 @@ private struct ConfigSections: View {
             Slider(value: stepped, in: minimum...255) { Text(title) }
                 .labelsHidden()
                 .accessibilityValue(percent)
-                .frame(minHeight: 44)
+                .frame(minHeight: DesignMetrics.targetSize)
         }
+        .padding(.vertical, DesignMetrics.tallRowPadding)
     }
 
     private var effectsSection: some View {
@@ -759,7 +762,11 @@ private struct ConfigSections: View {
             } label: {
                 SettingsLabel("Boop Behaviour", systemImage: "hand.tap.fill", color: .purple)
             }
+            #if targetEnvironment(macCatalyst)
+            .pickerStyle(.menu)
+            #else
             .pickerStyle(.navigationLink)
+            #endif
         }
     }
 
