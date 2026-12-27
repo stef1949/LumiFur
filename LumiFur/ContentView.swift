@@ -161,6 +161,7 @@ struct ContentView: View {
             }
     }
 
+    private var isCompact: Bool { horizontalSizeClass == .compact }
     private var isConnected: Bool { bleModel.dashboardState.allowsControllerActions }
 
     @ViewBuilder
@@ -254,12 +255,13 @@ struct ContentView: View {
             receivedFaceFromWatch: viewModel.receivedFaceFromWatch,
             onHandleWatchFaceSelection: handleWatchFaceSelection
         )
-        .inspector(isPresented: quickControls) {
-            QuickControlsView(
-                bleModel: bleModel,
-                onClose: horizontalSizeClass == .compact ? { showsQuickControlsSheet = false } : nil
-            )
-            .inspectorColumnWidth(min: 280, ideal: 320, max: 380)
+        .inspector(isPresented: isCompact ? .constant(false) : quickControls) {
+            QuickControlsView(bleModel: bleModel)
+                .inspectorColumnWidth(min: 280, ideal: 320, max: 380)
+        }
+        // An inspector in a narrow window becomes a sheet without a title or a way to close it.
+        .sheet(isPresented: isCompact ? quickControls : .constant(false)) {
+            QuickControlsView(bleModel: bleModel, onClose: { showsQuickControlsSheet = false })
         }
         // After the inspector: on Mac, a title and toolbar inside it don't reach the window.
         .navigationTitle(Text(SidebarItem.dashboard.title))
@@ -288,7 +290,7 @@ struct ContentView: View {
 
     /// A panel in wide windows and a sheet in narrow ones, each with its own memory.
     private var quickControls: Binding<Bool> {
-        if horizontalSizeClass == .compact {
+        if isCompact {
             return Binding(
                 get: { isConnected && showsQuickControlsSheet },
                 set: { showsQuickControlsSheet = $0 }

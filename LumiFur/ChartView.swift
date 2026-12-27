@@ -27,15 +27,9 @@ struct ChartView: View, Equatable {
 
     // MARK: - State
 
-    @State private var dataSubscription: AnyCancellable?
     @State private var samples: [TemperatureData] = []
     @State private var yAxisDomain: ClosedRange<Double> = 20...35
     @State private var domainEnd: Date = Date()
-
-    // MARK: - Animation State
-
-    @State private var chartPlotSize: CGSize = .zero
-    @State private var animationEndFraction: CGFloat = 0.0
 
     // MARK: - Time window
 
@@ -50,35 +44,18 @@ struct ChartView: View, Equatable {
         let _ = IdleCPUDiagnostics.shared.recordViewBody("ChartView")
         chart
             .accessibilityLabel("Temperature chart")
-            .onAppear(perform: refreshActivityState)
-            .onDisappear(perform: stopSubscription)
-            .onChange(of: scenePhase) { _, _ in
-                refreshActivityState()
+            // Runs while the chart is on screen and the app is active, and starts again after either changes.
+            .task(id: scenePhase) {
+                guard scenePhase == .active else { return }
+                show(seedData, animated: false)
+                for await newSamples in temperaturePublisher.values {
+                    IdleCPUDiagnostics.shared.recordTaskFire("chart.subscription")
+                    show(newSamples, animated: true)
+                }
             }
             .onChange(of: displayUnit) { _, _ in
                 updateYAxisDomain(with: samples)
             }
-    }
-
-    private func refreshActivityState() {
-        if scenePhase == .active {
-            startSubscription()
-        } else {
-            stopSubscription()
-        }
-    }
-
-    private func animateRevealTick() {
-        guard !reduceMotion else {
-            animationEndFraction = 1
-            return
-        }
-        animationEndFraction = 0.98
-        DispatchQueue.main.async {
-            withAnimation(.linear(duration: 0.35)) {
-                animationEndFraction = 1.0
-            }
-        }
     }
 
     // MARK: - Chart Builder
@@ -95,7 +72,8 @@ struct ChartView: View, Equatable {
             }
         }
             .frame(height: 140)
-            .chartXScale(domain: xDomain)
+            // Room for half a time label at each end.
+            .chartXScale(domain: xDomain, range: .plotDimension(padding: 18))
             .chartYScale(domain: yAxisDomain)
             .chartYAxis {
                 AxisMarks(preset: .automatic, position: .leading) { axisValue in
@@ -115,78 +93,28 @@ struct ChartView: View, Equatable {
                 }
             }
             .chartXAxis {
-                AxisMarks(preset: .aligned, values: .stride(by: .minute)) {
+                AxisMarks(values: .stride(by: .minute)) {
                     AxisValueLabel(format: .dateTime.hour().minute(), collisionResolution: .greedy)
                         .font(.caption2)
                 }
             }
-            .chartPlotStyle { plotArea in
-                plotArea.overlay {
-                    GeometryReader { geometry in
-                        Color.clear
-                            .onAppear { chartPlotSize = geometry.size }
-                            .onChange(of: geometry.size) { _, newSize in
-                                chartPlotSize = newSize
-                            }
-                    }
-                }
-            }
-            .mask {
-                Rectangle()
-                    .padding(.trailing, (1 - animationEndFraction) * chartPlotSize.width)
-            }
-    }
-
-    // MARK: - Subscription
-
-    private func startSubscription() {
-        guard dataSubscription == nil else { return }
-
-        animationEndFraction = 0
-
-        let initial = processData(from: seedData)
-        samples = initial
-        domainEnd = initial.last?.timestamp ?? Date()
-        updateYAxisDomain(with: initial)
-
-        DispatchQueue.main.async {
-            withAnimation(.linear(duration: 0.35)) {
-                animationEndFraction = 1
-            }
-        }
-
-        dataSubscription = temperaturePublisher
-            .sink { newSamples in
-                IdleCPUDiagnostics.shared.recordTaskFire("chart.subscription")
-
-                let processed = processData(from: newSamples)
-                let lastIncoming = processed.last
-                let lastCurrent = samples.last
-
-                guard lastIncoming?.timestamp != lastCurrent?.timestamp ||
-                        lastIncoming?.temperature != lastCurrent?.temperature else {
-                    return
-                }
-
-                withAnimation(.linear(duration: 0.25)) {
-                    samples = processed
-                    domainEnd = processed.last?.timestamp ?? Date()
-                    updateYAxisDomain(with: processed)
-                }
-                animateRevealTick()
-            }
-    }
-
-    private func stopSubscription() {
-        dataSubscription?.cancel()
-        dataSubscription = nil
-        animationEndFraction = 0
-        samples = []
-        domainEnd = Date()
-        updateYAxisDomain(with: [])
     }
 
     // MARK: - Data Processing
+
+    private func show(_ data: [TemperatureData], animated: Bool) {
+        let processed = processData(from: data)
+        guard processed.last?.timestamp != samples.last?.timestamp ||
+                processed.last?.temperature != samples.last?.temperature else {
+            return
+        }
+
+        withAnimation(animated && !reduceMotion ? .linear(duration: 0.25) : nil) {
+            samples = processed
+            domainEnd = processed.last?.timestamp ?? Date()
+            updateYAxisDomain(with: processed)
+        }
+    }
 
     private func processData(from allData: [TemperatureData]) -> [TemperatureData] {
         let referenceDate = allData.last?.timestamp ?? Date()

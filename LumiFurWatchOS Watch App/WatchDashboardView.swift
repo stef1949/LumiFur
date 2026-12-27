@@ -35,6 +35,8 @@ struct WatchDashboardView: View {
                         .accessibilityHidden(true)
                     Text(verbatim: WatchDestination.settings.title)
                         .font(.headline)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
             }
 
@@ -62,7 +64,11 @@ struct WatchDashboardView: View {
                 Text("Connect")
                     .frame(maxWidth: .infinity)
             }
-            .listItemTint(.fixed(.appAccent))
+            .fontWeight(.semibold)
+            .listRowBackground(
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .fill(Color.appAccent.opacity(model.canRequestConnection ? 1 : 0.4))
+            )
             .disabled(!model.canRequestConnection)
         }
     }

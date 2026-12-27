@@ -32,13 +32,13 @@ extension Color {
 }
 
 extension View {
+    #if !os(watchOS)
     /// The one main action on a screen, such as Scan for Controllers. Use it once per screen.
     /// Large, so it's easy to hit one-handed or in the suit.
     func mainActionStyle() -> some View {
         modifier(MainActionStyle())
     }
 
-    #if !os(watchOS)
     /// An opaque card on the grouped background, like a group in Settings. Glass is kept for controls.
     func cardBackground() -> some View {
         background(
@@ -49,16 +49,14 @@ extension View {
     #endif
 }
 
+#if !os(watchOS)
 private struct MainActionStyle: ViewModifier {
     func body(content: Content) -> some View {
-        #if os(watchOS)
-        content.buttonStyle(.borderedProminent)
-        #else
         if #available(iOS 26, *) {
             content.buttonStyle(.glassProminent).controlSize(.extraLarge)
         } else {
             content.buttonStyle(.borderedProminent).controlSize(.large).buttonBorderShape(.capsule)
         }
-        #endif
     }
 }
+#endif

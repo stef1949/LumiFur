@@ -47,6 +47,7 @@ struct ControllerStatusCard<Chart: View>: View {
                 .transition(.opacity)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .cardBackground()
     }
@@ -92,7 +93,8 @@ private struct StatusCardHeader: View, Equatable {
             }
             // The largest text sizes.
             VStack(alignment: .leading, spacing: DesignMetrics.spacing) {
-                identity
+                statusSymbol
+                names
                 readings
                 chevron
             }
@@ -101,15 +103,23 @@ private struct StatusCardHeader: View, Equatable {
 
     private var identity: some View {
         HStack(spacing: 12) {
-            ConnectionStatusSymbol(state: summary.state)
-                .font(.title)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: summary.name)
-                    .font(.headline)
-                Text(verbatim: summary.state.localizedLabel)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
+            statusSymbol
+            names
+        }
+    }
+
+    private var statusSymbol: some View {
+        ConnectionStatusSymbol(state: summary.state)
+            .font(.title)
+    }
+
+    private var names: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: summary.name)
+                .font(.headline)
+            Text(verbatim: summary.state.localizedLabel)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
         }
     }
 

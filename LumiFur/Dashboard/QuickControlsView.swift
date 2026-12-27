@@ -39,6 +39,8 @@ struct QuickControlsView: View {
                     }
             }
             .presentationDetents([.medium, .large])
+            // Opaque, so the switches stay easy to read in bright light with face tiles behind them.
+            .presentationBackground(Color(uiColor: .systemGroupedBackground))
         } else {
             form
         }
@@ -161,27 +163,28 @@ struct CustomMessageSection: View {
     }
 
     private var speedButtons: some View {
-        HStack(spacing: 8) {
-            Text("Slow", comment: "Left end of the row of message speed buttons 1 to 4. Very little room: about 8 characters.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-            ForEach(1...Self.speeds.count, id: \.self) { position in
-                Button {
-                    bleModel.sendScrollSpeed(Self.speeds[position - 1])
-                } label: {
-                    Text(position, format: .number)
-                        .frame(maxWidth: .infinity, minHeight: 28)
+        VStack(spacing: 6) {
+            HStack(spacing: 8) {
+                ForEach(1...Self.speeds.count, id: \.self) { position in
+                    Button {
+                        bleModel.sendScrollSpeed(Self.speeds[position - 1])
+                    } label: {
+                        Text(position, format: .number)
+                            .frame(maxWidth: .infinity, minHeight: 28)
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityLabel(speedLabel(position: position))
                 }
-                .buttonStyle(.bordered)
-                .accessibilityLabel(speedLabel(position: position))
             }
-            Text("Fast", comment: "Right end of the row of message speed buttons 1 to 4. Very little room: about 8 characters.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
+            HStack {
+                Text("Slow", comment: "Under the first message speed button. One short word.")
+                Spacer()
+                Text("Fast", comment: "Under the last message speed button. One short word.")
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .accessibilityHidden(true)
         }
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Speed"))
     }
