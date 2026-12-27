@@ -39,15 +39,20 @@ struct LumiFur_WidgetLiveActivity: Widget {
             let summary = context.summary
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    if context.state.isConnected {
-                        IslandSymbol(summary: summary, size: 24)
-                    } else {
-                        ConnectionStatusSymbol(state: summary.status).font(.title2)
+                    Group {
+                        if context.state.isConnected {
+                            IslandSymbol(summary: summary, size: 24)
+                        } else {
+                            ConnectionStatusSymbol(state: summary.status).font(.title2)
+                        }
                     }
+                    .padding(.leading, DesignMetrics.spacing)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     if context.state.isConnected {
-                        Text(verbatim: summary.temperature).font(.headline)
+                        Text(verbatim: summary.temperature)
+                            .font(.headline)
+                            .padding(.trailing, DesignMetrics.spacing) // Clear of the round corner.
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
