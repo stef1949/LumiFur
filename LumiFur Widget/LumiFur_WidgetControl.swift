@@ -10,41 +10,17 @@
 
 import SwiftUI
 import WidgetKit
-import AppIntents
 
-
-
-/// Control widget to cycle the LumiFur display view
 struct LumiFur_WidgetControl: ControlWidget {
-     let kind = SharedDataKeys.controlWidgetKind
+    let kind = SharedDataKeys.controlWidgetKind
 
     var body: some ControlWidgetConfiguration {
-        StaticControlConfiguration(
-            kind: kind,
-            provider: Provider()
-        ) { value in
+        StaticControlConfiguration(kind: kind) {
             ControlWidgetButton(action: ChangeLumiFurViewIntent()) {
-                Label("View: \(value.selectedView)", systemImage: "arrow.triangle.2.circlepath")
+                Label("Show Next Face", systemImage: "theatermasks.fill")
             }
         }
-        .displayName("Change LumiFur View")
-        .description("Advance to the next display view on your LumiFur device.")
+        .displayName("Show Next Face")
+        .description("Show the next face on your LumiFur visor.")
     }
 }
-
-extension LumiFur_WidgetControl {
-    struct ViewValue: Codable, Equatable {
-        var selectedView: Int
-    }
-
-    struct Provider: ControlValueProvider {
-           typealias Value = ViewValue
-
-           var previewValue: ViewValue { .init(selectedView: 1) }
-
-           func currentValue() async throws -> ViewValue {
-               let snapshot = WidgetSnapshotStore().loadSnapshot() ?? .placeholder
-               return .init(selectedView: snapshot.selectedView)
-           }
-       }
-   }
