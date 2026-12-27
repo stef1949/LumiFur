@@ -250,4 +250,12 @@ struct ScrollSpeedTests {
     func testZeroSpeed() {
         #expect(AccessoryCommandEncoder.scrollSpeed(0) == Data([0x02, 1]))
     }
+
+    @Test("Speed buttons 1 to 4 go from slowest to fastest", arguments: zip(1...4, [UInt8(250), 200, 150, 100]))
+    @MainActor
+    func testButtonValues(position: Int, value: UInt8) {
+        #expect(ContentView.messageSpeeds.count == 4)
+        #expect(ContentView.messageSpeeds[position - 1] == value)
+        #expect(AccessoryCommandEncoder.scrollSpeed(value) == Data([0x02, value]))
+    }
 }

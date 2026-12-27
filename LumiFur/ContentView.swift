@@ -744,23 +744,48 @@ struct ContentView: View {
                     bleModel.sendScrollText(customMessageText)
                 }
             }
-            HStack(spacing: 5) {
-                Text("Speed")
+            HStack(spacing: 8) {
+                Text("Slow", comment: "Left end of the row of message speed buttons 1 to 4. Very little room: about 8 characters.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                ForEach([100, 150, 200, 250], id: \.self) { s in
-                    Button("\(s)") {
-                        bleModel.sendScrollSpeed(UInt8(s))
+                    .accessibilityHidden(true)
+                ForEach(1...Self.messageSpeeds.count, id: \.self) { position in
+                    Button {
+                        bleModel.sendScrollSpeed(Self.messageSpeeds[position - 1])
+                    } label: {
+                        Text(position, format: .number)
                     }
                     .font(.subheadline)
                     .buttonStyle(.bordered)
                     .disabled(!bleModel.isConnected)
+                    .accessibilityLabel(messageSpeedLabel(position: position))
                 }
+                Text("Fast", comment: "Right end of the row of message speed buttons 1 to 4. Very little room: about 8 characters.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
             }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text("Speed"))
         }
         .padding(12)
         .frame(width: 300, height: 160)  // Slightly increased height for better spacing
         //.glassEffect(.regular.tint(.blue))
+    }
+
+    /// The value each speed button sends, from button 1 (slowest) to button 4 (fastest).
+    /// The visor uses the value as a delay, so a lower value scrolls faster.
+    static let messageSpeeds: [UInt8] = [250, 200, 150, 100]
+
+    private func messageSpeedLabel(position: Int) -> Text {
+        switch position {
+        case 1:
+            Text("Speed 1 of 4, slowest", comment: "VoiceOver label of the first message speed button.")
+        case Self.messageSpeeds.count:
+            Text("Speed 4 of 4, fastest", comment: "VoiceOver label of the last message speed button.")
+        default:
+            Text("Speed \(position) of 4", comment: "VoiceOver label of the middle message speed buttons. The argument is 2 or 3.")
+        }
     }
 
     private static let messageTooLongText = LocalizedStringResource(
