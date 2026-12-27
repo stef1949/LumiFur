@@ -47,7 +47,9 @@ struct LumiFurApp: App {
         }
         #if targetEnvironment(macCatalyst)
         .defaultSize(width: 1100, height: 720)
+        .windowResizability(.contentMinSize)
         #endif
+        .commands { AppCommands() }
     }
 }
 

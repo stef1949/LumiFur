@@ -9,12 +9,12 @@
 /* Begin PBXBuildFile section */
 		350B2A812F4F7A3B0016E06C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 35A391A32DD784BD00F60E47 /* Assets.xcassets */; };
 		350B2A822F4F7A3B0016E06C /* LumiFur WidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 35AE1A4A2D5D24C600FDD29E /* LumiFur WidgetExtension.appex */; platformFilter = ios; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		352B631A2DA2B9B3004E5E74 /* OptionToggleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 352B63192DA2B9A7004E5E74 /* OptionToggleView.swift */; };
 		35382F522E4CC7DE0087A8BE /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35382F512E4CC7DD0087A8BE /* SettingsStore.swift */; };
 		3538DC832FB63745007206BC /* GitHubReadmeDemo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3538DC822FB63744007206BC /* GitHubReadmeDemo.swift */; };
 		354069332DF4BB7F00D9040D /* DeviceInfoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 354069322DF4BB7F00D9040D /* DeviceInfoView.swift */; };
 		354069352DF4D77B00D9040D /* OTAUpdateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 354069342DF4D77B00D9040D /* OTAUpdateView.swift */; };
 		354470452DA55F0E0061FD83 /* SharedOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 354470442DA55EF70061FD83 /* SharedOptions.swift */; };
+		35D5160000000000000000B1 /* SharedOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 354470442DA55EF70061FD83 /* SharedOptions.swift */; };
 		354B00CD2DCE631A00825147 /* SharedOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 354470442DA55EF70061FD83 /* SharedOptions.swift */; };
 		354B00D72DD26E3A00825147 /* GlassPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = 354B00CE2DD2698E00825147 /* GlassPane.swift */; };
 		354B00D82DD26E4000825147 /* GlassView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 354B00D12DD269F900825147 /* GlassView.swift */; };
@@ -46,11 +46,8 @@
 		35741B3A2F05FF0A00D4937C /* PrivacyPolicyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35741B392F05FF0A00D4937C /* PrivacyPolicyView.swift */; };
 		357EEA692E0EE0140085E438 /* CustomLedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 357EEA682E0EE00A0085E438 /* CustomLedView.swift */; };
 		3580941F2E2BF0A0005DB779 /* ChartView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3580941E2E2BF0A0005DB779 /* ChartView.swift */; };
-		358151A52E16D155003CE8A3 /* ConnectionStateIconView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 358151A42E16D155003CE8A3 /* ConnectionStateIconView.swift */; };
 		358151A92E16D23B003CE8A3 /* ConnectionState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 358151A82E16D236003CE8A3 /* ConnectionState.swift */; };
 		358151AB2E16FF48003CE8A3 /* AccessoryViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 358151AA2E16FF48003CE8A3 /* AccessoryViewModelTests.swift */; };
-		358A05E82E43CF3C009D3CC9 /* FaceGridSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 358A05E72E43CF3B009D3CC9 /* FaceGridSection.swift */; };
-		358A05EA2E43D1B1009D3CC9 /* FaceCellView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 358A05E92E43D1B1009D3CC9 /* FaceCellView.swift */; };
 		3591DD802D5FB75B009A3A94 /* WatchOSConnectivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3591DD7F2D5FB753009A3A94 /* WatchOSConnectivity.swift */; };
 		35A391A22DD77A6300F60E47 /* GitHubRelease.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35D1A10F2D9A1C8A00AEC573 /* GitHubRelease.swift */; };
 		35A53A842FAD07A4004A562E /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35A53A832FAD07A4004A562E /* OnboardingView.swift */; };
@@ -61,8 +58,6 @@
 		35AE1A4F2D5D24C600FDD29E /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 35AE1A4E2D5D24C600FDD29E /* SwiftUI.framework */; };
 		35B100012FC0000000010001 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 35B100032FC0000000010001 /* Localizable.xcstrings */; };
 		35B100022FC0000000010001 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 35B100042FC0000000010001 /* InfoPlist.xcstrings */; };
-		35CD1DBC2E15AE1B0028A6C9 /* StatusSectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35CD1DBB2E15AE1B0028A6C9 /* StatusSectionView.swift */; };
-		35CD1DBE2E15AE390028A6C9 /* HeaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35CD1DBD2E15AE390028A6C9 /* HeaderView.swift */; };
 		35D04CA72DB29DAA00199C5D /* SharedKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35D04CA62DB29DAA00199C5D /* SharedKeys.swift */; };
 		35D04CA92DB29DB300199C5D /* SharedKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35D04CA62DB29DAA00199C5D /* SharedKeys.swift */; };
 		35D1A1102D9A1C8A00AEC573 /* GitHubRelease.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35D1A10F2D9A1C8A00AEC573 /* GitHubRelease.swift */; };
@@ -139,7 +134,6 @@
 /* Begin PBXFileReference section */
 		350811AD2C8B49160071C68C /* ViewExtensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewExtensions.swift; sourceTree = "<group>"; };
 		35239A242CCFE06300DD483B /* AccessoryViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessoryViewModel.swift; sourceTree = "<group>"; };
-		352B63192DA2B9A7004E5E74 /* OptionToggleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OptionToggleView.swift; sourceTree = "<group>"; };
 		352B63212DA31514004E5E74 /* MeshGradient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeshGradient.swift; sourceTree = "<group>"; };
 		35382F512E4CC7DD0087A8BE /* SettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStore.swift; sourceTree = "<group>"; };
 		3538DC822FB63744007206BC /* GitHubReadmeDemo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitHubReadmeDemo.swift; sourceTree = "<group>"; };
@@ -175,12 +169,9 @@
 		35741B392F05FF0A00D4937C /* PrivacyPolicyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyPolicyView.swift; sourceTree = "<group>"; };
 		357EEA682E0EE00A0085E438 /* CustomLedView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomLedView.swift; sourceTree = "<group>"; };
 		3580941E2E2BF0A0005DB779 /* ChartView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartView.swift; sourceTree = "<group>"; };
-		358151A42E16D155003CE8A3 /* ConnectionStateIconView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionStateIconView.swift; sourceTree = "<group>"; };
 		358151A82E16D236003CE8A3 /* ConnectionState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionState.swift; sourceTree = "<group>"; };
 		358151AA2E16FF48003CE8A3 /* AccessoryViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessoryViewModelTests.swift; sourceTree = "<group>"; };
 		3584279B2C8CEFE80096B1D0 /* cpuUsageData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = cpuUsageData.swift; sourceTree = "<group>"; };
-		358A05E72E43CF3B009D3CC9 /* FaceGridSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceGridSection.swift; sourceTree = "<group>"; };
-		358A05E92E43D1B1009D3CC9 /* FaceCellView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceCellView.swift; sourceTree = "<group>"; };
 		3591DD512D5FB695009A3A94 /* LumiFurWatchOS Watch App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "LumiFurWatchOS Watch App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		3591DD602D5FB697009A3A94 /* LumiFurWatchOS Watch AppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "LumiFurWatchOS Watch AppTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		3591DD6A2D5FB697009A3A94 /* LumiFurWatchOS Watch AppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "LumiFurWatchOS Watch AppUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -197,8 +188,6 @@
 		35AE1A4E2D5D24C600FDD29E /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		35B100032FC0000000010001 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		35B100042FC0000000010001 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
-		35CD1DBB2E15AE1B0028A6C9 /* StatusSectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusSectionView.swift; sourceTree = "<group>"; };
-		35CD1DBD2E15AE390028A6C9 /* HeaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeaderView.swift; sourceTree = "<group>"; };
 		35D04CA62DB29DAA00199C5D /* SharedKeys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedKeys.swift; sourceTree = "<group>"; };
 		35D1A1062D98FE7F00AEC573 /* LumiFurRelease.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = LumiFurRelease.entitlements; sourceTree = "<group>"; };
 		35D1A10D2D9A18D700AEC573 /* ReleaseNotes.txt */ = {isa = PBXFileReference; explicitFileType = net.daringfireball.markdown; path = ReleaseNotes.txt; sourceTree = "<group>"; };
@@ -242,6 +231,11 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		35D5160000000000000000A2 /* Dashboard */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Dashboard;
+			sourceTree = "<group>";
+		};
 		35D5160000000000000000A1 /* Design */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Design;
@@ -398,11 +392,8 @@
 			children = (
 				35D04CA62DB29DAA00199C5D /* SharedKeys.swift */,
 				358151A82E16D236003CE8A3 /* ConnectionState.swift */,
-				35CD1DBB2E15AE1B0028A6C9 /* StatusSectionView.swift */,
-				358151A42E16D155003CE8A3 /* ConnectionStateIconView.swift */,
 				354470442DA55EF70061FD83 /* SharedOptions.swift */,
 				352B63212DA31514004E5E74 /* MeshGradient.swift */,
-				352B63192DA2B9A7004E5E74 /* OptionToggleView.swift */,
 				3584279B2C8CEFE80096B1D0 /* cpuUsageData.swift */,
 				35D1A1152D9A377700AEC573 /* ReleaseViewModel.swift */,
 				35D1A10F2D9A1C8A00AEC573 /* GitHubRelease.swift */,
@@ -461,6 +452,7 @@
 		35DA3A5E2C8739FB0039D19D /* LumiFur */ = {
 			isa = PBXGroup;
 			children = (
+				35D5160000000000000000A2 /* Dashboard */,
 				355853E62EFE4E5C001666E6 /* LEDViewModel */,
 				35D1A1062D98FE7F00AEC573 /* LumiFurRelease.entitlements */,
 				35B100032FC0000000010001 /* Localizable.xcstrings */,
@@ -471,9 +463,6 @@
 				35A391A72DD7A17B00F60E47 /* BouncingButtonStyle.swift */,
 				35E4D4012DF88DE4004EB85E /* splashView.swift */,
 				35E4D4032DF88E38004EB85E /* WhatsNew.swift */,
-				35CD1DBD2E15AE390028A6C9 /* HeaderView.swift */,
-				358A05E92E43D1B1009D3CC9 /* FaceCellView.swift */,
-				358A05E72E43CF3B009D3CC9 /* FaceGridSection.swift */,
 				3555D6C12F55BF9B00EB6256 /* StrobeControlsView.swift */,
 				3580941E2E2BF0A0005DB779 /* ChartView.swift */,
 				35AE1A442D5D207F00FDD29E /* liveActivity.swift */,
@@ -639,6 +628,7 @@
 				350B2A852F4F7A3B0016E06C /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
+				35D5160000000000000000A2 /* Dashboard */,
 				35D5160000000000000000A1 /* Design */,
 			);
 			name = LumiFur;
@@ -835,6 +825,7 @@
 			isa = PBXSourcesBuildPhase;
 			files = (
 				356D7AEF2DC94AE200D9746B /* SharedKeys.swift in Sources */,
+				35D5160000000000000000B1 /* SharedOptions.swift in Sources */,
 				355853602EF47AF1001666E6 /* LEDPreviewOLD.swift in Sources */,
 			);
 		};
@@ -842,7 +833,6 @@
 			isa = PBXSourcesBuildPhase;
 			files = (
 				3591DD802D5FB75B009A3A94 /* WatchOSConnectivity.swift in Sources */,
-				358A05EA2E43D1B1009D3CC9 /* FaceCellView.swift in Sources */,
 				355853E82EFE5C3C001666E6 /* LEDArraySection.swift in Sources */,
 				35DA3A622C8739FB0039D19D /* ContentView.swift in Sources */,
 				354B42942F02B62B00074B7F /* BLEClient.swift in Sources */,
@@ -856,8 +846,6 @@
 				35A53A862FAD0A41004A562E /* OnboardingData.swift in Sources */,
 				35E93AB02E17EDD600E9D52F /* AboutSectionView.swift in Sources */,
 				354B42882F02B62800074B7F /* UncheckedSendableBox.swift in Sources */,
-				358A05E82E43CF3C009D3CC9 /* FaceGridSection.swift in Sources */,
-				35CD1DBC2E15AE1B0028A6C9 /* StatusSectionView.swift in Sources */,
 				35E4D4062DF88E78004EB85E /* ReleaseNotesView.swift in Sources */,
 				355853E12EF71DDA001666E6 /* SocialLink.swift in Sources */,
 				354069352DF4D77B00D9040D /* OTAUpdateView.swift in Sources */,
@@ -885,13 +873,10 @@
 				35A53A842FAD07A4004A562E /* OnboardingView.swift in Sources */,
 				354B42862F02B62800074B7F /* AccessoryTypes.swift in Sources */,
 				354B42922F02B62B00074B7F /* StoredPeripheralStore.swift in Sources */,
-				352B631A2DA2B9B3004E5E74 /* OptionToggleView.swift in Sources */,
 				354470452DA55F0E0061FD83 /* SharedOptions.swift in Sources */,
 				3580941F2E2BF0A0005DB779 /* ChartView.swift in Sources */,
 				35E93AB62E17F0A700E9D52F /* SettingsView.swift in Sources */,
 				355853662EF483E2001666E6 /* LEDPreviewModel.swift in Sources */,
-				35CD1DBE2E15AE390028A6C9 /* HeaderView.swift in Sources */,
-				358151A52E16D155003CE8A3 /* ConnectionStateIconView.swift in Sources */,
 				354B00D92DD26E4500825147 /* GlassLazyHGrid.swift in Sources */,
 				35E93AB22E17EDF600E9D52F /* DeviceListView.swift in Sources */,
 				35D1A1162D9A377E00AEC573 /* ReleaseViewModel.swift in Sources */,

@@ -244,59 +244,6 @@ struct SettingsView: View {
 
 }
 
-// MARK: - Settings Row Styling
-
-/// A white SF Symbol on a tinted rounded tile, matching the iOS Settings app.
-struct SettingsIcon: View {
-    let systemImage: String
-    let background: AnyShapeStyle
-
-    @ScaledMetric(relativeTo: .body) private var size: CGFloat = 29
-
-    init(systemImage: String, color: Color) {
-        self.systemImage = systemImage
-        self.background = AnyShapeStyle(color.gradient)
-    }
-
-    init<S: ShapeStyle>(systemImage: String, background: S) {
-        self.systemImage = systemImage
-        self.background = AnyShapeStyle(background)
-    }
-
-    var body: some View {
-        Image(systemName: systemImage)
-            .font(.system(size: size * 0.58, weight: .medium))
-            .foregroundStyle(.white)
-            .frame(width: size, height: size)
-            .background(background, in: RoundedRectangle(cornerRadius: size * 0.24, style: .continuous))
-            .accessibilityHidden(true)
-    }
-}
-
-/// A list row label with a `SettingsIcon` tile, for toggles, pickers and navigation rows.
-struct SettingsLabel: View {
-    let title: LocalizedStringResource
-    let icon: SettingsIcon
-
-    init(_ title: LocalizedStringResource, systemImage: String, color: Color) {
-        self.title = title
-        self.icon = SettingsIcon(systemImage: systemImage, color: color)
-    }
-
-    init(_ title: LocalizedStringResource, icon: SettingsIcon) {
-        self.title = title
-        self.icon = icon
-    }
-
-    var body: some View {
-        Label {
-            Text(title)
-        } icon: {
-            icon
-        }
-    }
-}
-
 // MARK: - Device List Rows
 
 // Card-styled device row, still used by DeviceListView.
@@ -321,7 +268,7 @@ struct SettingsLabel: View {
                 if isConnecting {
                     ProgressView()
                 } else if let rssi {
-                    SignalStrengthView(rssi: rssi)
+                    SignalSymbol(rssi: rssi)
                 }
             }
         }
@@ -348,8 +295,7 @@ private struct SettingsDeviceRow: View {
                 if isConnecting {
                     ProgressView()
                 } else if let rssi {
-                    SignalStrengthView(rssi: rssi)
-                        .accessibilityLabel("Signal strength")
+                    SignalSymbol(rssi: rssi)
                 }
             }
             .contentShape(Rectangle())
@@ -371,8 +317,7 @@ private struct ControllerHeroSection: View {
     private var isConnected: Bool { accessoryViewModel.isConnected }
 
     private var controllerName: String {
-        accessoryViewModel.targetPeripheral?.name
-            ?? String(localized: "LumiFur Controller", comment: "The product name, shown when the controller has no name of its own.")
+        accessoryViewModel.connectedDeviceName ?? ControllerName.fallback
     }
 
     private var isScanning: Bool {
@@ -457,11 +402,11 @@ private struct ControllerHeroSection: View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 5) {
                 statusSymbol
-                Text(status.text)
+                Text(verbatim: status.localizedLabel)
             }
             VStack(spacing: 2) {
                 statusSymbol
-                Text(status.text)
+                Text(verbatim: status.localizedLabel)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -472,30 +417,15 @@ private struct ControllerHeroSection: View {
     }
 
     private var statusSymbol: some View {
-        Image(systemName: status.systemImage)
-            .foregroundStyle(status.tint)
-            .contentTransition(.symbolEffect(.replace))
+        ConnectionStatusSymbol(state: status)
             .symbolEffect(.bounce, value: reduceMotion ? false : isConnected)
-            .accessibilityHidden(true) // The text states the status.
     }
 
-    private var status: (text: String, systemImage: String, tint: Color) {
+    /// The model can be scanning while its last connection state is still shown as disconnected.
+    private var status: ConnectionState {
         switch accessoryViewModel.connectionState {
-        case .connected:
-            return (String(localized: "Connected", comment: "Status under the controller's name in Settings. One short line."), "checkmark.circle.fill", .green)
-        case .connecting:
-            return (String(localized: "Connecting…", comment: "Status under the controller's name in Settings. One short line."), "antenna.radiowaves.left.and.right", .secondary)
-        case .reconnecting:
-            return (String(localized: "Reconnecting…", comment: "Status under the controller's name in Settings. One short line."), "antenna.radiowaves.left.and.right", .secondary)
-        case .failed:
-            return (String(localized: "Connection Failed", comment: "Status under the controller's name in Settings. One short line."), "exclamationmark.circle.fill", .orange)
-        case .bluetoothOff:
-            return (String(localized: "Bluetooth Off", comment: "Status under the controller's name in Settings. One short line."), "exclamationmark.circle.fill", .orange)
-        case .scanning, .disconnected, .unknown:
-            if isScanning {
-                return (String(localized: "Scanning…", comment: "Status under the controller's name in Settings. One short line."), "antenna.radiowaves.left.and.right", .secondary)
-            }
-            return (String(localized: "Not Connected", comment: "Status under the controller's name in Settings. One short line."), "antenna.radiowaves.left.and.right.slash", .secondary)
+        case .disconnected, .unknown: isScanning ? .scanning : .disconnected
+        case let state: state
         }
     }
 
@@ -506,35 +436,10 @@ private struct ControllerHeroSection: View {
         return version.isEmpty || version == "N/A" ? nil : version
     }
 
-    // Same –100…–70 dBm range as SignalStrengthView.
-    private var signalLevel: Double {
-        min(max(Double(accessoryViewModel.signalStrength + 100) / 30, 0), 1)
-    }
-
-    private var signalDescription: String {
-        switch signalLevel {
-        case ..<0.25: return String(localized: "Weak", comment: "Bluetooth signal strength, shown in a small chip.")
-        case ..<0.5: return String(localized: "Fair", comment: "Bluetooth signal strength, shown in a small chip.")
-        case ..<0.75: return String(localized: "Good", comment: "Bluetooth signal strength, shown in a small chip.")
-        default: return String(localized: "Strong", comment: "Bluetooth signal strength, shown in a small chip.")
-        }
-    }
-
-    // Whole phrases for VoiceOver, because adjectives change form in other languages.
-    private var spokenSignalDescription: String {
-        switch signalLevel {
-        case ..<0.25: return String(localized: "Weak signal", comment: "Bluetooth signal strength, read by VoiceOver.")
-        case ..<0.5: return String(localized: "Fair signal", comment: "Bluetooth signal strength, read by VoiceOver.")
-        case ..<0.75: return String(localized: "Good signal", comment: "Bluetooth signal strength, read by VoiceOver.")
-        default: return String(localized: "Strong signal", comment: "Bluetooth signal strength, read by VoiceOver.")
-        }
-    }
+    private var signal: SignalLevel { SignalLevel(rssi: accessoryViewModel.signalStrength) }
 
     private var temperature: String? {
-        guard let celsius = accessoryViewModel.currentTempC else { return nil }
-        return Measurement(value: celsius, unit: UnitTemperature.celsius)
-            .converted(to: tempUnit.unit)
-            .formatted(.measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0))))
+        accessoryViewModel.currentTempC.map { Reading.temperature(celsius: $0, unit: tempUnit.unit) }
     }
 
     private var chips: some View {
@@ -551,16 +456,16 @@ private struct ControllerHeroSection: View {
         if let firmware {
             HeroChip("v\(firmware)", systemImage: "memorychip")
         }
-        HeroChip(signalDescription, systemImage: "cellularbars", variableValue: signalLevel)
+        HeroChip(signal.label, systemImage: SignalLevel.symbolName, variableValue: signal.fraction)
         if let temperature {
-            HeroChip(temperature, systemImage: "thermometer.medium")
+            HeroChip(temperature, systemImage: Reading.temperatureSymbol)
         }
     }
 
     private var chipsAccessibilityLabel: String {
         var parts: [String] = []
         if let firmware { parts.append(String(localized: "Firmware \(firmware)", comment: "Read by VoiceOver. The argument is a version number.")) }
-        parts.append(spokenSignalDescription)
+        parts.append(signal.spokenLabel)
         if let temperature { parts.append(String(localized: "Temperature \(temperature)", comment: "Read by VoiceOver. The argument is a formatted temperature, such as 24°C.")) }
         return parts.joined(separator: ", ")
     }
@@ -577,15 +482,12 @@ private struct ControllerHeroSection: View {
                         Text("Scanning…")
                     }
                 } else {
-                    Text("Scan for Devices")
+                    Text("Scan for Controllers")
                 }
             }
-            .frame(minHeight: 44)
-            .padding(.horizontal, 8)
         }
         .disabled(isScanning)
-        .buttonBorderShape(.capsule)
-        .modifier(ProminentButtonStyle())
+        .mainActionStyle()
     }
 }
 
@@ -615,17 +517,6 @@ private struct HeroChip: View {
     }
 }
 
-/// Liquid Glass on iOS 26, bordered prominent before it.
-private struct ProminentButtonStyle: ViewModifier {
-    func body(content: Content) -> some View {
-        if #available(iOS 26, *) {
-            content.buttonStyle(.glassProminent)
-        } else {
-            content.buttonStyle(.borderedProminent)
-        }
-    }
-}
-
 // MARK: - Device Sections
 
 /// Controller details and Disconnect when connected; Bluetooth-style device lists when not.
@@ -636,8 +527,7 @@ private struct DeviceSections: View {
     @State private var showDisconnectConfirmation = false
 
     private var controllerName: String {
-        accessoryViewModel.targetPeripheral?.name
-            ?? String(localized: "LumiFur Controller", comment: "The product name, shown when the controller has no name of its own.")
+        accessoryViewModel.connectedDeviceName ?? ControllerName.fallback
     }
 
     var body: some View {
@@ -1063,7 +953,7 @@ private struct ConfigSections: View {
     private var displaySection: some View {
         Section {
             Toggle(isOn: autoBrightnessBindingWithAnimation) {
-                SettingsLabel("Auto-Brightness", systemImage: "sun.max.fill", color: .orange)
+                SettingsLabel(.autoBrightness)
             }
             .disabled(!bleModel.isConnected)
 
@@ -1079,7 +969,7 @@ private struct ConfigSections: View {
                 .disabled(!bleModel.isConnected)
             } else {
                 Toggle(isOn: mouthBrightnessOverrideBinding) {
-                    SettingsLabel("Maw Brightness Override", systemImage: "mouth.fill", color: .orange)
+                    SettingsLabel(.mawBrightnessOverride)
                 }
                 .disabled(!bleModel.isConnected)
 
@@ -1108,17 +998,7 @@ private struct ConfigSections: View {
     private var effectsSection: some View {
         Section("Effects") {
             Toggle(isOn: auroraModeBinding) {
-                SettingsLabel(
-                    "Aurora Mode",
-                    icon: SettingsIcon(
-                        systemImage: "sparkles",
-                        background: LinearGradient(
-                            colors: [.pink, .purple, .blue],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                )
+                SettingsLabel(.auroraMode)
             }
             .disabled(!bleModel.isConnected)
 
@@ -1143,12 +1023,12 @@ private struct ConfigSections: View {
     private var sensorsAndPowerSection: some View {
         Section("Sensors & Power") {
             Toggle(isOn: accelerometerBinding) {
-                SettingsLabel("Accelerometer", systemImage: "gyroscope", color: .teal)
+                SettingsLabel(.accelerometer)
             }
             .disabled(!bleModel.isConnected)
 
             Toggle(isOn: sleepModeBinding) {
-                SettingsLabel("Sleep Mode", systemImage: "moon.fill", color: .indigo)
+                SettingsLabel(.sleepMode)
             }
             .disabled(!bleModel.isConnected)
 

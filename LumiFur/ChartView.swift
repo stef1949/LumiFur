@@ -7,16 +7,11 @@ import Charts
 struct ChartView: View, Equatable {
     @Environment(\.scenePhase) private var scenePhase
 
-    @Binding var isExpanded: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     let seedData: [TemperatureData]
     let temperaturePublisher: AnyPublisher<[TemperatureData], Never>
-    @Binding var selectedUnits: TempUnit
-
-    let connected: Bool
-
-    // private let bleModel: AccessoryViewModel
-
-    private var displayUnit: TempUnit { selectedUnits }
+    let displayUnit: TempUnit
 
     private func toDisplayUnit(_ celsius: Double) -> Double {
         Measurement(value: celsius, unit: UnitTemperature.celsius)
@@ -25,9 +20,7 @@ struct ChartView: View, Equatable {
     }
 
     static func == (lhs: ChartView, rhs: ChartView) -> Bool {
-        lhs.isExpanded == rhs.isExpanded &&
-        lhs.connected == rhs.connected &&
-        lhs._selectedUnits.wrappedValue == rhs._selectedUnits.wrappedValue &&
+        lhs.displayUnit == rhs.displayUnit &&
         lhs.seedData.count == rhs.seedData.count &&
         lhs.seedData.last == rhs.seedData.last
     }
@@ -55,68 +48,20 @@ struct ChartView: View, Equatable {
 
     var body: some View {
         let _ = IdleCPUDiagnostics.shared.recordViewBody("ChartView")
-        Group {
-            if connected {
-                VStack(spacing: 8) {
-                    header
-
-                    if isExpanded {
-                        if #available(iOS 16.0, *) {
-                            modernChart
-                                .transition(.opacity)
-                        } else {
-                            legacyTemperatureSummary
-                                .transition(.opacity)
-                        }
-                    }
-                }
-                .padding(.horizontal)
-                .padding(.vertical, 4)
-            } else {
-                EmptyView()
+        chart
+            .accessibilityLabel("Temperature chart")
+            .onAppear(perform: refreshActivityState)
+            .onDisappear(perform: stopSubscription)
+            .onChange(of: scenePhase) { _, _ in
+                refreshActivityState()
             }
-        }
-        .onAppear(perform: refreshActivityState)
-        .onDisappear(perform: stopSubscription)
-        .onChange(of: connected) { _, _ in
-            refreshActivityState()
-        }
-        .onChange(of: isExpanded) { _, _ in
-            refreshActivityState()
-        }
-        .onChange(of: scenePhase) { _, _ in
-            refreshActivityState()
-        }
-        .onChange(of: selectedUnits) { _, _ in
-            updateYAxisDomain(with: samples)
-        }
-    }
-
-    private var header: some View {
-        Button {
-            withAnimation(.easeInOut(duration: 0.4)) {
-                isExpanded.toggle()
+            .onChange(of: displayUnit) { _, _ in
+                updateYAxisDomain(with: samples)
             }
-        } label: {
-            HStack {
-                Text("Temperature")
-                    .font(.headline)
-                Spacer()
-                Image(systemName: "chevron.up")
-                    .rotationEffect(.degrees(isExpanded ? 0 : 180))
-                    .accessibilityHidden(true)
-            }
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Temperature chart")
-        .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
-        .accessibilityHint(isExpanded ? "Collapses the chart" : "Expands the chart")
     }
 
     private func refreshActivityState() {
-        if connected && isExpanded && scenePhase == .active {
+        if scenePhase == .active {
             startSubscription()
         } else {
             stopSubscription()
@@ -124,6 +69,10 @@ struct ChartView: View, Equatable {
     }
 
     private func animateRevealTick() {
+        guard !reduceMotion else {
+            animationEndFraction = 1
+            return
+        }
         animationEndFraction = 0.98
         DispatchQueue.main.async {
             withAnimation(.linear(duration: 0.35)) {
@@ -134,8 +83,7 @@ struct ChartView: View, Equatable {
 
     // MARK: - Chart Builder
 
-    @available(iOS 16.0, *)
-    private var modernChart: some View {
+    private var chart: some View {
         Chart {
             ForEach(samples, id: \.id) { point in
                 LineMark(
@@ -146,7 +94,7 @@ struct ChartView: View, Equatable {
                 .lineStyle(StrokeStyle(lineWidth: 2.5))
             }
         }
-            .frame(height: 100)
+            .frame(height: 140)
             .chartXScale(domain: xDomain)
             .chartYScale(domain: yAxisDomain)
             .chartYAxis {
@@ -167,8 +115,8 @@ struct ChartView: View, Equatable {
                 }
             }
             .chartXAxis {
-                AxisMarks(values: .stride(by: .minute)) {
-                    AxisValueLabel(format: .dateTime.minute().second(), centered: true)
+                AxisMarks(preset: .aligned, values: .stride(by: .minute)) {
+                    AxisValueLabel(format: .dateTime.hour().minute(), collisionResolution: .greedy)
                         .font(.caption2)
                 }
             }
@@ -187,34 +135,6 @@ struct ChartView: View, Equatable {
                 Rectangle()
                     .padding(.trailing, (1 - animationEndFraction) * chartPlotSize.width)
             }
-    }
-
-    private var legacyTemperatureSummary: some View {
-        let latest = samples.last.map { toDisplayUnit($0.temperature) }
-        let values = samples.map { toDisplayUnit($0.temperature) }
-        let minimum = values.min()
-        let maximum = values.max()
-
-        return VStack(alignment: .leading, spacing: 8) {
-            Text(latest.map { formattedTemperature($0) } ?? String(localized: "No recent samples"))
-                .font(.title3.weight(.semibold))
-            if let minimum, let maximum {
-                Text("Range: \(formattedTemperature(minimum)) - \(formattedTemperature(maximum))")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            }
-            GeometryReader { geometry in
-                ZStack(alignment: .leading) {
-                    Capsule()
-                        .fill(Color.secondary.opacity(0.18))
-                    Capsule()
-                        .fill(Color.accentColor.opacity(0.7))
-                        .frame(width: legacyTemperatureBarWidth(in: geometry.size.width))
-                }
-            }
-            .frame(height: 8)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: - Subscription
@@ -311,28 +231,5 @@ struct ChartView: View, Equatable {
         let halfRange = (baseRange / 2) + padding
 
         yAxisDomain = (mid - halfRange)...(mid + halfRange)
-    }
-
-    private func formattedTemperature(_ value: Double) -> String {
-        Measurement(value: value, unit: displayUnit.unit).formatted(
-            .measurement(
-                width: .abbreviated,
-                usage: .asProvided,
-                numberFormatStyle: .number.precision(.fractionLength(1))
-            )
-        )
-    }
-
-    private func legacyTemperatureBarWidth(in availableWidth: CGFloat) -> CGFloat {
-        guard let latest = samples.last.map({ toDisplayUnit($0.temperature) }) else {
-            return 0
-        }
-
-        let lower = yAxisDomain.lowerBound
-        let upper = yAxisDomain.upperBound
-        guard upper > lower else { return 0 }
-
-        let fraction = (latest - lower) / (upper - lower)
-        return max(0, min(1, fraction)) * availableWidth
     }
 }

@@ -257,8 +257,6 @@ final class AccessoryViewModel: ObservableObject {
     var isConnected: Bool { connectionState == .connected }
     var isConnecting: Bool { connectionState == .connecting || connectionState == .reconnecting }
     var connectionStatus: String { connectionState.rawValue }
-    var connectionColor: Color { connectionState.color }
-    var connectionImageName: Image { connectionState.image }
     var dashboardState: DashboardState {
         DashboardState(
             connectionState: connectionState,

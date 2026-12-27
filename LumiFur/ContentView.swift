@@ -7,21 +7,14 @@
 //
 //
 
-import AVKit
 import Combine
-import CoreBluetooth
-import CoreHaptics
-import CoreImage
 import SwiftUI
-import UniformTypeIdentifiers
 import os
 
 #if canImport(UIKit)
 import UIKit
 #endif
 
-let actions = SharedOptions.protoActionOptions
-let configs = SharedOptions.protoConfigOptions
 private let contentLogger = Logger(
     subsystem: Bundle.main.bundleIdentifier ?? "com.richies3d.LumiFur3.app",
     category: "ContentView"
@@ -72,53 +65,6 @@ final class iOSViewModel: ObservableObject {
             .store(in: &cancellables)
     }
 }
-struct WidgetItem: Identifiable, Equatable {
-    let id: Int  // ← stable index, not UUID()
-    let title: String
-    let description: String
-    let iconName: String
-}
-
-let widgetItems: [WidgetItem] = [
-    WidgetItem(
-        id: 0,
-        title: "Non-Blocking Architecture",
-        description: """
-            • Smooth optimized dynamic animations
-            • Power-saving features with CPU speed reduction and brightness adjustment
-            • New sleep mode triggers via accelerometer and BLE wake-up commands
-            • Customized breathing effect and low-sensitivity motion detection during sleep
-            """,
-        iconName: "cpu"
-    ),
-    WidgetItem(
-        id: 1,
-        title: "New Face Effects",
-        description: """
-            • Plasma animation functions for a smooth, dynamic facial display
-            • Non-blocking blink animations and blush effect with easing functions
-            • Rotating spiral animation triggered via strong shake detection
-            """,
-        iconName: "sparkles"
-    ),
-    WidgetItem(
-        id: 2,
-        title: "View Control & Temperature Updates",
-        description: "• Sleep modes for improved battery life",
-        iconName: "thermometer"
-    ),
-    WidgetItem(
-        id: 3,
-        title: "Robust Sensor Integration",
-        description: """
-            • Proximity sensor integration for triggering visual effects (e.g., blush)
-            • Accelerometer-based motion detection with dual sensitivity for active and sleep modes
-            • Adaptive brightness
-            """,
-        iconName: "sensor.tag.radiowaves.forward"
-    ),
-]
-
 struct AppInfo {
     static var appVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString")
@@ -137,37 +83,24 @@ struct AppInfo {
 
 // MARK: ContentView
 struct ContentView: View {
-    @StateObject private var ledModel = LEDPreviewModel()
-    @Environment(\.scenePhase) private var scenePhase
-    //@StateObject private var accessoryViewModel = AccessoryViewModel()
-    
     @ObservedObject var bleModel: AccessoryViewModel
-    
-    @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding: Bool = false
-    // Fancy Mode is hidden for now, see AdvancedSettingsPage.
-    // @AppStorage("fancyMode") private var fancyMode: Bool = false
-    //@AppStorage("charts") var isChartsExpanded = false
-    @AppStorage("charts") var isChartsExpanded = false // This now drives the ChartView
-    @State private var customMessageText: String = ""
-    @State private var showCustomMessagePopup = false
-    
-    // LEDPreview Valiables
-    @State private var isLedArrayExpanded: Bool = false
-    @State private var ledStates: [[Color]] = Array(
-            repeating: Array(repeating: .black, count: 32),
-            count: 64
-        )
-    
-    @StateObject private var viewModel: iOSViewModel  // Instantiates the class defined above
+    @StateObject private var viewModel: iOSViewModel
+
+    @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
+    @State private var showSplash = true
+    @State private var selectedSidebarItem: SidebarItem? = Self.initialSidebarItem
+    @State private var matrixStyle: MatrixStyle = .array
+    @State private var showsDisconnectConfirmation = false
+
+    /// Wide windows keep Quick Controls open beside the faces until someone hides them.
+    @AppStorage("showsQuickControlsPanel") private var showsQuickControlsPanel = true
+    @State private var showsQuickControlsSheet = false
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     init(bleModel: AccessoryViewModel) {
-            self.bleModel = bleModel
-            _viewModel = StateObject(wrappedValue: iOSViewModel(bleModel: bleModel))
-        }
-    
-    @State private var errorMessage: String?
-    
-    @State private var selectedSidebarItem: SidebarItem? = Self.initialSidebarItem
+        self.bleModel = bleModel
+        _viewModel = StateObject(wrappedValue: iOSViewModel(bleModel: bleModel))
+    }
 
     private static var initialSidebarItem: SidebarItem {
         #if DEBUG
@@ -176,104 +109,6 @@ struct ContentView: View {
         return .dashboard
     }
 
-    @State private var showSplash = true  // Local state to control the splash screen appearance.
-    @State private var showQuickControls = false
-    
-    @State private var drawProgress: CGFloat = 1.0
-    
-    @Environment(\.colorScheme) var colorScheme  // Colot Scheme
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    
-    var overlayColor: Color {
-        colorScheme == .dark ? .init(uiColor: .systemGray6) : .white
-    }
-    
-    @State private var matrixStyle: MatrixStyle = .array // The real source of truth
-    
-    @Namespace var namespace
-
-    private var customMessageToggleBinding: Binding<Bool> {
-        Binding(
-            get: { showCustomMessagePopup || !bleModel.customMessage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty },
-            set: { newValue in
-                if newValue {
-                    customMessageText = bleModel.customMessage
-                    showCustomMessagePopup = true
-                } else {
-                    customMessageText = ""
-                    bleModel.sendScrollText("")
-                }
-            }
-        )
-    }
-
-    private var autoBrightnessBinding: Binding<Bool> {
-        Binding(
-            get: { bleModel.autoBrightness },
-            set: { newValue in
-                bleModel.autoBrightness = newValue
-                bleModel.writeConfigToCharacteristic()
-            }
-        )
-    }
-    
-    private var mouthBrightnessOverrideBinding: Binding<Bool> {
-        Binding(
-            get: { bleModel.mouthBrightnessOverrideEnabled },
-            set: { newValue in
-                bleModel.mouthBrightnessOverrideEnabled = newValue
-                bleModel.writeConfigToCharacteristic()
-            }
-        )
-    }
-
-    private var accelerometerBinding: Binding<Bool> {
-        Binding(
-            get: { bleModel.accelerometerEnabled },
-            set: { newValue in
-                bleModel.accelerometerEnabled = newValue
-                bleModel.writeConfigToCharacteristic()
-            }
-        )
-    }
-
-    private var sleepModeBinding: Binding<Bool> {
-        Binding(
-            get: { bleModel.sleepModeEnabled },
-            set: { newValue in
-                bleModel.sleepModeEnabled = newValue
-                bleModel.writeConfigToCharacteristic()
-            }
-        )
-    }
-
-    private var auroraModeBinding: Binding<Bool> {
-        Binding(
-            get: { bleModel.auroraModeEnabled },
-            set: { newValue in
-                bleModel.auroraModeEnabled = newValue
-                bleModel.writeConfigToCharacteristic()
-            }
-        )
-    }
-
-    fileprivate let twoColumnGrid = [
-        GridItem(.adaptive(minimum: 125, maximum: 250))
-    ]
-    private let twoRowOptionGrid = [
-        GridItem(.adaptive(minimum: 25, maximum: 250))
-    ]
-    @State private var dotMatrices: [[Bool]] = Array(
-        repeating: Array(repeating: false, count: 64),
-        count: 32
-    )
-    
-    //Connectivity Options
-    enum Connection: String, CaseIterable, Identifiable {
-        case bluetooth, wifi, matter, z_wave
-        var id: Self { self }
-    }
-    
     enum SidebarItem: String, CaseIterable, Hashable, Identifiable {
         case dashboard = "Dashboard"
         // Add more cases here, e.g.:
@@ -308,222 +143,206 @@ struct ContentView: View {
         }
     }
     
-    // Taptic Engine
-    @State private var engine: CHHapticEngine?
-    
-    // MARK: — Haptics Helpers
-    func prepareHaptics() {
-        guard CHHapticEngine.capabilitiesForHardware().supportsHaptics else {
-            return
-        }
-        do {
-            engine = try CHHapticEngine()
-            try engine?.start()
-        } catch {
-            contentLogger.error("Failed to initialize haptics: \(error.localizedDescription, privacy: .public)")
-        }
-    }
-
-    func complexSuccess() {
-        guard CHHapticEngine.capabilitiesForHardware().supportsHaptics else {
-            return
-        }
-        var events = [CHHapticEvent]()
-        let intensity = CHHapticEventParameter(
-            parameterID: .hapticIntensity,
-            value: 1
-        )
-        let sharpness = CHHapticEventParameter(
-            parameterID: .hapticSharpness,
-            value: 1
-        )
-        let event = CHHapticEvent(
-            eventType: .hapticTransient,
-            parameters: [intensity, sharpness],
-            relativeTime: 0
-        )
-        events.append(event)
-        do {
-            let pattern = try CHHapticPattern(events: events, parameters: [])
-            let player = try engine?.makePlayer(with: pattern)
-            try player?.start(atTime: 0)
-        } catch {
-            contentLogger.error("Failed to play haptics: \(error.localizedDescription, privacy: .public)")
-        }
-    }
-    
     var body: some View {
         let _ = IdleCPUDiagnostics.shared.recordViewBody("ContentView")
 
-        #if targetEnvironment(macCatalyst)
-            NavigationSplitView {
-                List(selection: $selectedSidebarItem) {
-                    ForEach(SidebarItem.visibleCases) { item in
-                        Label { Text(item.title) } icon: { Image(systemName: item.iconName) }
-                            .tag(item)
-                    }
-                }
-                .listStyle(.sidebar)
-                .navigationTitle("LumiFur")
-                .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 280)
-            } detail: {
-                CompatibleNavigationStack {
-                    macDetailContent
-                        .navigationTitle(selectedSidebarItem.map { Text($0.title) } ?? Text(verbatim: "LumiFur"))
-                        .toolbar {
-                            if selectedSidebarItem == .dashboard,
-                               bleModel.dashboardState.allowsControllerActions {
-                                ToolbarItem(placement: .primaryAction) {
-                                    Button {
-                                        showQuickControls.toggle()
-                                    } label: {
-                                        Label("Quick Controls", systemImage: "slider.horizontal.3")
-                                    }
-                                    .popover(isPresented: $showQuickControls, arrowEdge: .top) {
-                                        quickControlsContent
-                                            .frame(width: 280)
-                                    }
-                                }
-                            }
-
-                            ToolbarItem(placement: .automatic) {
-                                ToolbarStatusHost(bleModel: bleModel)
-                            }
-                        }
-                }
-            }
-            .navigationSplitViewStyle(.balanced)
+        navigation
             .onAppear(perform: normalizeSidebarSelection)
-            .onChange(of: bleModel.dashboardState.allowsControllerActions) { _, actionsAvailable in
-                if !actionsAvailable {
-                    showQuickControls = false
+            .onChange(of: isConnected) { _, isConnected in
+                if !isConnected { showsQuickControlsSheet = false }
+            }
+            .focusedSceneValue(\.appCommandContext, commandContext)
+            .alert(
+                "Disconnect from \(bleModel.connectedDeviceName ?? ControllerName.fallback)?",
+                isPresented: $showsDisconnectConfirmation
+            ) {
+                Button("Disconnect", role: .destructive, action: bleModel.disconnect)
+                Button("Cancel", role: .cancel) {}
+            }
+    }
+
+    private var isConnected: Bool { bleModel.dashboardState.allowsControllerActions }
+
+    @ViewBuilder
+    private var navigation: some View {
+        #if targetEnvironment(macCatalyst)
+        NavigationSplitView {
+            List(selection: $selectedSidebarItem) {
+                ForEach(SidebarItem.visibleCases) { item in
+                    Label { Text(item.title) } icon: { Image(systemName: item.iconName) }
+                        .tag(item)
                 }
             }
+            .listStyle(.sidebar)
+            .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 280)
+        } detail: {
+            CompatibleNavigationStack {
+                switch selectedSidebarItem ?? .dashboard {
+                case .settings:
+                    settings(isActive: true)
+                case .profile where SidebarItem.isCustomEditorAvailable:
+                    CustomLedView()
+                default:
+                    dashboard
+                }
+            }
+        }
+        .navigationSplitViewStyle(.balanced)
+        .onAppear(perform: hideWindowTitle)
+        // Below this, the faces and Quick Controls no longer fit next to the sidebar.
+        .frame(minWidth: 820, minHeight: 520)
         #else
-            TabView(selection: $selectedSidebarItem) {
-                // MARK: – Custom Tab
-                if SidebarItem.isCustomEditorAvailable {
-                    CompatibleNavigationStack {
-                        CustomLedView()
-                            .navigationTitle("Custom View")
-                    }
-                    .tabItem {
-                        Label {
-                            Text(SidebarItem.profile.title)
-                        } icon: {
-                            Image(systemName: SidebarItem.profile.iconName)
-                        }
-                    }
-                    .tag(SidebarItem.profile)
-                }
-                // MARK: – Dashboard Tab
+        TabView(selection: $selectedSidebarItem) {
+            if SidebarItem.isCustomEditorAvailable {
                 CompatibleNavigationStack {
-                    detailContent
-                    //.navigationTitle("LumiFur")
-                    //.navigationBarTitleDisplayMode(.large)
-                        .toolbar {
-                            if bleModel.dashboardState.allowsControllerActions {
-                                ToolbarItem(placement: .navigationBarLeading) {
-                                    Button { showQuickControls.toggle() } label: {
-                                        Image(systemName: "line.3.horizontal")
-                                    }
-                                    .accessibilityLabel("Quick Controls")
-                                    .accessibilityHint("Shows controller settings")
+                    CustomLedView()
+                        .navigationTitle("Custom View")
+                }
+                .tabItem { tabLabel(.profile) }
+                .tag(SidebarItem.profile)
+            }
 
-                                    // Present as popover on regular width (iPad), sheet on compact (iPhone)
-                                    .popover(
-                                        isPresented: Binding(
-                                            get: { showQuickControls && horizontalSizeClass == .regular },
-                                            set: { if !$0 { showQuickControls = false } }
-                                        ),
-                                        attachmentAnchor: .rect(.bounds),
-                                        arrowEdge: .top
-                                    ) {
-                                        quickControlsContent
-                                    }
-                                    .popover(
-                                        isPresented: Binding(
-                                            get: { showQuickControls && horizontalSizeClass == .compact },
-                                            set: { if !$0 { showQuickControls = false } }
-                                        )
-                                    ) {
-                                        quickControlsContent
-                                            .compatibleClearPopoverPresentation()
-                                            .padding()
-                                    }
-                                }
-                            }
-                            ToolbarItem(placement: .navigationBarTrailing) {
-                                ToolbarStatusHost(bleModel: bleModel)
-                            }
-                        }
-                }
-                .tabItem {
-                    Label {
-                        Text(SidebarItem.dashboard.title)
-                    } icon: {
-                        Image(systemName: SidebarItem.dashboard.iconName)
-                    }
-                }
-                .tag(SidebarItem.dashboard)
-                // MARK: – Settings Tab
-                
-                //Divider()
-                CompatibleNavigationStack {
-                    SettingsView(
-                        bleModel: bleModel,
-                        selectedMatrix: $matrixStyle,
-                        isActive: selectedSidebarItem == .settings
+            CompatibleNavigationStack {
+                dashboard
+                    .overlay { splash }
+            }
+            .tabItem { tabLabel(.dashboard) }
+            .tag(SidebarItem.dashboard)
+
+            CompatibleNavigationStack {
+                settings(isActive: selectedSidebarItem == .settings)
+            }
+            .tabItem { tabLabel(.settings) }
+            .tag(SidebarItem.settings)
+        }
+        #endif
+    }
+
+    #if targetEnvironment(macCatalyst)
+    /// The window title would only repeat the app's name above the screen's own title.
+    private func hideWindowTitle() {
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            scene.titlebar?.titleVisibility = .hidden
+        }
+    }
+    #endif
+
+    private func tabLabel(_ item: SidebarItem) -> some View {
+        Label {
+            Text(item.title)
+        } icon: {
+            Image(systemName: item.iconName)
+        }
+    }
+
+    @ViewBuilder
+    private var splash: some View {
+        if !hasCompletedOnboarding && showSplash {
+            SplashView(showSplash: $showSplash)
+                .transition(
+                    .asymmetric(
+                        insertion: .opacity,
+                        removal: .scale(scale: 0.8).combined(with: .opacity)
                     )
-                    .navigationTitle("Settings")
-                }
-                .tabItem {
-                    Label {
-                        Text(SidebarItem.settings.title)
-                    } icon: {
-                        Image(systemName: SidebarItem.settings.iconName)
-                    }
-                }
-                .tag(SidebarItem.settings)
-            }
-            .onAppear {
-                normalizeSidebarSelection()
+                )
+        }
+    }
 
-                if selectedSidebarItem == .dashboard {
-                    prepareHaptics()
+    private var dashboard: some View {
+        DashboardView(
+            bleModel: bleModel,
+            receivedFaceFromWatch: viewModel.receivedFaceFromWatch,
+            onHandleWatchFaceSelection: handleWatchFaceSelection
+        )
+        .inspector(isPresented: quickControls) {
+            QuickControlsView(
+                bleModel: bleModel,
+                onClose: horizontalSizeClass == .compact ? { showsQuickControlsSheet = false } : nil
+            )
+            .inspectorColumnWidth(min: 280, ideal: 320, max: 380)
+        }
+        // After the inspector: on Mac, a title and toolbar inside it don't reach the window.
+        .navigationTitle(Text(SidebarItem.dashboard.title))
+        #if targetEnvironment(macCatalyst)
+        .navigationBarTitleDisplayMode(.inline)
+        #else
+        .toolbarTitleDisplayMode(.inlineLarge)
+        #endif
+        .toolbar {
+            if isConnected {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Quick Controls", systemImage: "slider.horizontal.3") {
+                        quickControls.wrappedValue.toggle()
+                    }
+                    .help("Quick Controls")
                 }
             }
-            .onChange(of: bleModel.dashboardState.allowsControllerActions) { _, actionsAvailable in
-                if !actionsAvailable {
-                    showQuickControls = false
-                }
+        }
+        .background(Color(uiColor: .systemGroupedBackground))
+    }
+
+    private func settings(isActive: Bool) -> some View {
+        SettingsView(bleModel: bleModel, selectedMatrix: $matrixStyle, isActive: isActive)
+            .navigationTitle(Text(SidebarItem.settings.title))
+    }
+
+    /// A panel in wide windows and a sheet in narrow ones, each with its own memory.
+    private var quickControls: Binding<Bool> {
+        if horizontalSizeClass == .compact {
+            return Binding(
+                get: { isConnected && showsQuickControlsSheet },
+                set: { showsQuickControlsSheet = $0 }
+            )
+        }
+        return Binding(
+            get: { isConnected && showsQuickControlsPanel },
+            // Losing the connection also hides the panel. Don't remember that as a choice.
+            set: { if isConnected { showsQuickControlsPanel = $0 } }
+        )
+    }
+
+    private var commandContext: AppCommandContext {
+        AppCommandContext(
+            isConnected: isConnected,
+            isScanning: bleModel.isScanning,
+            canScan: bleModel.isBluetoothReady && !isConnected && !bleModel.isConnecting && !bleModel.isScanning,
+            selectedView: bleModel.selectedView,
+            showsQuickControls: selectedSidebarItem == .dashboard && quickControls.wrappedValue,
+            perform: perform
+        )
+    }
+
+    private func perform(_ action: AppCommandContext.Action) {
+        switch action {
+        case .openDashboard:
+            selectedSidebarItem = .dashboard
+        case .openSettings:
+            selectedSidebarItem = .settings
+        case .scan:
+            // The results are listed on the dashboard.
+            selectedSidebarItem = .dashboard
+            bleModel.scanForDevices()
+        case .stopScanning:
+            bleModel.stopScan()
+        case .disconnect:
+            showsDisconnectConfirmation = true
+        case .previousFace:
+            selectFace(bleModel.selectedView - 1)
+        case .nextFace:
+            selectFace(bleModel.selectedView + 1)
+        case .toggleQuickControls:
+            if selectedSidebarItem == .dashboard {
+                quickControls.wrappedValue.toggle()
+            } else {
+                selectedSidebarItem = .dashboard
+                quickControls.wrappedValue = true
             }
-        //.tabBarMinimizeBehavior(.automatic)
-        /*
-         .tabViewBottomAccessory {
-         ChartView()
-         }
-         */
-        /*
-         .safeAreaInset(edge: .bottom) {
-         ChartView()
-         .frame(height: 80)                // whatever height you need
-         .glassEffect()
-         //.containerRelativeShape()         // match iOS card style
-         }
-         */
-#endif
-        /*
-         .toolbar {
-         ToolbarItem(placement: .navigationBarTrailing) {
-         NavigationLink(destination: SettingsView(bleModel: accessoryViewModel, selectedMatrix: $selectedMatrix)) {
-         Image(systemName: "gear")
-         .glassEffect(.regular.tint(.orange).interactive())
-         }
-         }
-         }
-         */
-        
+        }
+    }
+
+    private func selectFace(_ number: Int) {
+        guard (1...SharedOptions.protoActionOptions.count).contains(number) else { return }
+        _ = bleModel.setView(number)
     }
 
     private func normalizeSidebarSelection() {
@@ -534,449 +353,8 @@ struct ContentView: View {
         }
     }
 
-    #if targetEnvironment(macCatalyst)
-    @ViewBuilder
-    private var macDetailContent: some View {
-        switch selectedSidebarItem ?? .dashboard {
-        case .dashboard:
-            DashboardContentView(
-                bleModel: bleModel,
-                isChartsExpanded: $isChartsExpanded,
-                selectedUnits: selectedUnitsBinding,
-                receivedFaceFromWatch: viewModel.receivedFaceFromWatch,
-                onPrepareHaptics: prepareHaptics,
-                onHandleWatchFaceSelection: handleWatchFaceSelection
-            )
-
-        case .settings:
-            SettingsView(
-                bleModel: bleModel,
-                selectedMatrix: $matrixStyle,
-                isActive: true
-            )
-
-        case .profile:
-            if SidebarItem.isCustomEditorAvailable {
-                CustomLedView()
-            } else {
-                ContentUnavailableView(
-                    "Custom Editor Unavailable",
-                    systemImage: "hammer",
-                    description: Text("The custom editor is still being developed.")
-                )
-            }
-        }
-    }
-    #endif
-
-    @AppStorage("tempUnit") private var tempUnitRaw: String = TempUnit.celsius.rawValue
-    private var selectedUnitsBinding: Binding<TempUnit> {
-        Binding(
-            get: { TempUnit(rawValue: tempUnitRaw) ?? .celsius },
-            set: { tempUnitRaw = $0.rawValue }
-        )
-    }
-    @ViewBuilder
-    private var detailContent: some View {
-        ZStack {
-            if selectedSidebarItem == .dashboard {
-               // if bleModel.isConnected {
-                    
-                    DashboardContentView(
-                        bleModel: bleModel,
-                        isChartsExpanded: $isChartsExpanded,
-                        selectedUnits: selectedUnitsBinding,
-                        receivedFaceFromWatch: viewModel.receivedFaceFromWatch,
-                        onPrepareHaptics: prepareHaptics,
-                        onHandleWatchFaceSelection: handleWatchFaceSelection
-                    )
-                
-                // .disabled(bleModel.isConnected)
-                /*
-              } else {
-                
-                    VStack {
-                    Spacer()
-                        Image("mps3")
-                            .resizable()
-                            .aspectRatio(contentMode: .fit)
-                            .frame(width: 250, height: 200)
-                        
-                        Text("Connect your LumiFur controller to get started")
-                            .font(.title)
-                            .padding()
-                            .foregroundStyle(.white)
-                        Spacer()
-                 
-                   }
-                 
-                }
-            */
-        } else {
-            Text("Select an item from the sidebar")
-                .foregroundStyle(.secondary)
-        }
-        
-        if !hasCompletedOnboarding && showSplash {
-            SplashView(showSplash: $showSplash)
-                .transition(
-                    .asymmetric(
-                        insertion: .opacity,
-                        removal: .scale(scale: 0.8).combined(with: .opacity)
-                    )
-                )
-        }
-        }
-    }
-
-    static let gradientStart = Color(
-        red: 0 / 255,
-        green: 0 / 255,
-        blue: 0 / 255
-    )
-    static let gradientEnd = Color(
-        red: 239.0 / 255,
-        green: 172.0 / 255,
-        blue: 120.0 / 255
-    )
-    // Define data structure for options
-    struct OptionConfig: Identifiable {
-        let id = UUID()
-        let title: LocalizedStringResource
-        let binding: Binding<Bool>
-        let type: OptionType
-        let action: ((Bool) -> Void)?  // Optional action for generic toggles
-
-        // Initializer for standard options
-        init(
-            title: LocalizedStringResource,
-            binding: Binding<Bool>,
-            type: OptionType,
-            action: ((Bool) -> Void)? = nil
-        ) {
-            self.title = title
-            self.binding = binding
-            self.type = type
-            self.action = action
-        }
-    }
-    // Data source for the grid (excluding custom message initially, as it has unique behavior)
-    private var standardOptions: [OptionConfig] {
-        [
-            OptionConfig(
-                title: "Auto Brightness",
-                binding: autoBrightnessBinding,
-                type: .autoBrightness
-            ),
-            /*
-            OptionConfig(
-                title: "Maw Max Brightness Override",
-                binding: mouthBrightnessOverrideBinding,
-                type: .mouthBrightnessOverride
-            ),
-             */
-            OptionConfig(
-                title: "Accelerometer",
-                binding: accelerometerBinding,
-                type: .accelerometer
-            ),
-            OptionConfig(
-                title: "Sleep Mode",
-                binding: sleepModeBinding,
-                type: .sleepMode
-            ),
-            OptionConfig(
-                title: "Aurora Mode",
-                binding: auroraModeBinding,
-                type: .auroraMode
-            ),
-        ]
-    }
-    private var optionGridSection: some View {
-        ScrollView(.vertical, showsIndicators: false) {  // Added showsIndicators: false
-            VStack(alignment: .leading, spacing: 8) {
-                ForEach(standardOptions) { option in
-                    OptionToggleView(
-                        title: option.title,
-                        isOn: option.binding,
-                        optionType: option.type
-                    )
-                    .onChange(of: option.binding.wrappedValue) { _, newValue in
-                        option.action?(newValue)
-                    }
-                }
-                // Custom Message Toggle - handled separately due to unique popover logic
-                OptionToggleView(
-                    title: "Custom Message",
-                    isOn: customMessageToggleBinding,
-                    optionType: .customMessage
-                )
-                .popover(
-                    isPresented: $showCustomMessagePopup,
-                    attachmentAnchor: .rect(.bounds),
-                    arrowEdge: .top
-                ) {
-                    customMessagePopoverView
-                        .compatibleClearPopoverPresentation()
-                        .padding()
-                }
-            }
-            .padding(.horizontal)
-        }
-        //.frame(maxWidth: .infinity, maxHeight: 80)
-        //.scrollContentBackground(.hidden)
-        .compatibleScrollClipDisabled(true)
-        // If you want content to extend beyond scroll view bounds, set true.
-        .ignoresSafeArea(.keyboard, edges: .all)  // Keep this for keyboard behavior
-    }
-
-    // Extracted Popover View for clarity
-    private var customMessagePopoverView: some View {
-        VStack(spacing: 12) {
-            Text("Custom Message")
-                .font(.headline)
-            VStack(alignment: .leading, spacing: 4) {
-                TextField("Type…", text: $customMessageText)
-                    //.textFieldStyle(.roundedBorder)
-                    .autocorrectionDisabled(true)
-                customMessageSpaceView
-            }
-            HStack {
-                Spacer()
-                Button("Cancel") {
-                    customMessageText = bleModel.customMessage
-                    showCustomMessagePopup = false
-                }
-                Button("OK") {
-                    showCustomMessagePopup = false
-                    bleModel.sendScrollText(customMessageText)
-                }
-            }
-            HStack(spacing: 8) {
-                Text("Slow", comment: "Left end of the row of message speed buttons 1 to 4. Very little room: about 8 characters.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-                ForEach(1...Self.messageSpeeds.count, id: \.self) { position in
-                    Button {
-                        bleModel.sendScrollSpeed(Self.messageSpeeds[position - 1])
-                    } label: {
-                        Text(position, format: .number)
-                    }
-                    .font(.subheadline)
-                    .buttonStyle(.bordered)
-                    .disabled(!bleModel.isConnected)
-                    .accessibilityLabel(messageSpeedLabel(position: position))
-                }
-                Text("Fast", comment: "Right end of the row of message speed buttons 1 to 4. Very little room: about 8 characters.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(Text("Speed"))
-        }
-        .padding(12)
-        .frame(width: 300, height: 160)  // Slightly increased height for better spacing
-        //.glassEffect(.regular.tint(.blue))
-    }
-
-    /// The value each speed button sends, from button 1 (slowest) to button 4 (fastest).
-    /// The visor uses the value as a delay, so a lower value scrolls faster.
-    static let messageSpeeds: [UInt8] = [250, 200, 150, 100]
-
-    private func messageSpeedLabel(position: Int) -> Text {
-        switch position {
-        case 1:
-            Text("Speed 1 of 4, slowest", comment: "VoiceOver label of the first message speed button.")
-        case Self.messageSpeeds.count:
-            Text("Speed 4 of 4, fastest", comment: "VoiceOver label of the last message speed button.")
-        default:
-            Text("Speed \(position) of 4", comment: "VoiceOver label of the middle message speed buttons. The argument is 2 or 3.")
-        }
-    }
-
-    private static let messageTooLongText = LocalizedStringResource(
-        "Too long. The end won't be sent.",
-        comment: "Warning below the custom message field, also read out once by VoiceOver. The visor gets only the start of the message. One line."
-    )
-
-    /// How much space is left in the custom message. Shown as a percentage because the limit
-    /// is in bytes, so it does not match a number of letters.
-    private var customMessageSpaceView: some View {
-        let isTooLong = ScrollMessageLimit.isTooLong(customMessageText)
-        return Group {
-            if isTooLong {
-                Label {
-                    Text(Self.messageTooLongText)
-                } icon: {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                }
-                .foregroundStyle(.red)
-            } else {
-                Text(
-                    "Space left: \(ScrollMessageLimit.freeShare(for: customMessageText), format: .percent)",
-                    comment: "Below the custom message field: how much more text fits. The argument is a percentage, such as 40%. One line."
-                )
-                .foregroundStyle(.secondary)
-            }
-        }
-        .font(.caption)
-        .lineLimit(1)
-        .onChange(of: isTooLong) { _, isTooLong in
-            // Announce the limit once when it is passed, not on every keystroke.
-            guard isTooLong else { return }
-            var announcement = AttributedString(localized: Self.messageTooLongText)
-            announcement.accessibilitySpeechAnnouncementPriority = .high
-            AccessibilityNotification.Announcement(announcement).post()
-        }
-    }
-    
-    // Quick Controls content used in both popover and sheet
-    private var quickControlsContent: some View {
-        VStack(spacing: 12) {
-            /*
-            Image("LumiFur_Controller_AK")
-                .resizable()
-                .scaledToFit()
-                .frame(height: 80)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-                .accessibilityHidden(true)
-             */
-            Text("LumiFur")
-                .font(Font.custom("Meloriac", size: 35))
-                .frame(width: 150)
-                //.border(.purple)
-            optionGridSection
-                //.frame(maxHeight: 120)
-        }
-        .padding()
-        .disabled(!bleModel.isConnected)
-    }
-    
-    // MARK: –––––––––––––––––––––––––––––––––
-    // 1) Standalone grid view
-    struct FaceGridSection: View, Equatable {
-        // No longer observing the whole VM, but taking specific values/callbacks
-        let bleModel: AccessoryViewModel
-        let selectedView: Int
-        let onSetView: (Int) -> Void  // Callback to update the selection
-        //let items: [SharedOptions.ProtoAction]  // Pass the data directly
-        
-        @Environment(\.colorScheme) private var colorScheme
-        
-        // Computed once per body re-evaluation of FaceGridSection
-        private var lightColor: Color { colorScheme == .dark ? .white : .black }
-        private var darkColor: Color {
-            colorScheme == .dark ? .black : .init(UIColor.systemGray5)
-        }
-        // Make grid configuration static so it's not re-created
-        private static let twoColumnGrid = [
-            GridItem(.adaptive(minimum: 100, maximum: 250))
-        ]
-        
-        /*
-        // The tap action now uses the passed-in callback and selectedView
-        private func faceTap(_ faceIndex: Int) {
-            guard faceIndex != selectedView else { return }
-            onSetView(faceIndex)
-        }
-        */
-        
-        // Access the static property directly and use .map to convert it.
-        private static let items: [FaceItem] = SharedOptions.protoActionOptions.map { FaceItem(content: $0) }
-        
-        
-        // --- The rest of your view remains the same ---
-        @State private var showStrobeOptions = false
-        
-        //@Namespace private var glassNamespace
-        
-        var body: some View {
-            let _ = IdleCPUDiagnostics.shared.recordViewBody("FaceGridSection")
-
-            /*
-             // --- DEBUG TEXT ---
-             Text("Number of items: \(items.count)")
-             .foregroundColor(.red)
-             .font(.headline)
-             .padding()
-             */
-           // GlassEffectContainer {
-                ScrollView(.vertical, showsIndicators: false) {
-                    LazyVGrid(columns: Self.twoColumnGrid) {  // Use Self.twoColumnGrid
-                        // 2. ForEach loops over identifiable data, not indices.
-                        ForEach(Self.items.indices, id: \.self) { index in
-                            let item = Self.items[index]
-                            let faceNumber = index + 1
-                            let showsStrobeMenu = shouldShowStrobeMenu(
-                                for: item,
-                                faceNumber: faceNumber
-                            )
-
-                            FaceCellView(
-                                // 3. Pass the item and selection state cleanly.
-                                item: item,
-                                faceNumber: faceNumber,
-                                isSelected: selectedView == faceNumber,
-                                overlayColor: lightColor,
-                                backgroundColor: darkColor,
-                                showsMenuButton: showsStrobeMenu,
-                                onMenuTap: showsStrobeMenu ? { showStrobeOptions = true } : nil
-                                //namespace: glassNamespace,
-                                
-                                // The action now provides the item directly.
-                            ) { _ in
-                                onSetView(faceNumber)
-                            }
-                            .equatable()
-                            .popover(
-                                isPresented: Binding(
-                                    get: {
-                                        shouldShowStrobeMenu(for: item, faceNumber: faceNumber) &&
-                                        showStrobeOptions
-                                    },
-                                    set: { showStrobeOptions = $0 }
-                                ),
-                                attachmentAnchor: .rect(.bounds),
-                                arrowEdge: .top
-                            ) {
-                                StrobeControlsView(
-                                    bleModel: bleModel,
-                                    onDone: { showStrobeOptions = false }
-                                )
-                                .compatiblePopoverPresentation()
-                            }
-                        }
-                    }
-                    .padding(.horizontal)
-                    //.scrollContentBackground(.hidden)
-                }
-                .compatibleScrollClipDisabled()
-                .compatibleScrollDismissesKeyboard()
-                //.border(.red)
-        }
-
-        private func shouldShowStrobeMenu(for item: FaceItem, faceNumber: Int) -> Bool {
-            guard selectedView == faceNumber else { return false }
-
-            switch item.content {
-            case .symbol(let symbol):
-                return symbol == SharedOptions.strobeActionSymbol
-            case .emoji:
-                return false
-            }
-        }
-
-        static func == (lhs: FaceGridSection, rhs: FaceGridSection) -> Bool {
-            lhs.selectedView == rhs.selectedView
-        }
-    }
-    
-    // MARK: - Helper Functions (Place handleWatchFaceSelection HERE)
-    
     /// Handles processing the face selection received from the watch.
-    private func handleWatchFaceSelection(face: String?) {  // <--- DEFINITION INSIDE ContentView
+    private func handleWatchFaceSelection(face: String?) {
         guard let selectedFace = face else {
             contentLogger.notice("Ignored empty watch face selection")
             return
@@ -1001,307 +379,6 @@ struct ContentView: View {
         } else {
             contentLogger.error("Received unknown watch face selection")
         }
-    }
-
-    /// Given a numeric “view” (1…n), return the matching emoji or symbol-string,
-    /// so you can show it back in your SwiftUI view or send it to the watch.
-    private func getFaceForView(_ view: Int) -> String {
-        let idx = view - 1
-        guard SharedOptions.protoActionOptions.indices.contains(idx) else {
-            return "❓"
-        }
-        switch SharedOptions.protoActionOptions[idx] {
-        case .emoji(let e): return e
-        case .symbol(let s): return s
-        }
-    }
-}
-
-private struct ToolbarStatusHost: View {
-    @ObservedObject var bleModel: AccessoryViewModel
-
-    private var toolbarModel: ToolbarStatusModel {
-        let dashboardState = bleModel.dashboardState
-
-        return .init(
-            connectionState: dashboardState.statusConnectionState,
-            toolbarStatusText: dashboardState.toolbarStatusText,
-            signalStrength: bleModel.signalStrength,
-            luxValue: Int(bleModel.luxValue)
-        )
-    }
-
-    var body: some View {
-        let _ = IdleCPUDiagnostics.shared.recordViewBody("ToolbarStatusHost")
-
-        HeaderView(
-            connectionState: toolbarModel.connectionState,
-            connectionStatus: toolbarModel.toolbarStatusText,
-            signalStrength: toolbarModel.signalStrength,
-            luxValue: Double(toolbarModel.luxValue)
-        )
-        .equatable()
-        .fixedSize(horizontal: true, vertical: false)
-    }
-}
-
-private struct DashboardContentView: View {
-    @ObservedObject var bleModel: AccessoryViewModel
-    @Binding var isChartsExpanded: Bool
-    let selectedUnits: Binding<TempUnit>
-    let receivedFaceFromWatch: String?
-    let onPrepareHaptics: () -> Void
-    let onHandleWatchFaceSelection: (String?) -> Void
-
-    var body: some View {
-        let _ = IdleCPUDiagnostics.shared.recordViewBody("DashboardContentView")
-
-        dashboardContent
-            .safeAreaInset(edge: .top, spacing: 0) {
-                if shouldShowInlineFeedback {
-                    ConnectionFeedbackView(
-                        message: bleModel.errorMessage,
-                        onDismiss: bleModel.clearFeedback
-                    )
-                    .padding(.horizontal)
-                    .padding(.vertical, 10)
-                    .background(.bar)
-                    .overlay(alignment: .bottom) {
-                        Divider()
-                    }
-                }
-            }
-            .onAppear(perform: onPrepareHaptics)
-            .onChange(of: receivedFaceFromWatch) { _, newFace in
-                onHandleWatchFaceSelection(newFace)
-            }
-    }
-
-    @ViewBuilder
-    private var dashboardContent: some View {
-        switch bleModel.dashboardState {
-        case .connected:
-            connectedDashboard
-        default:
-            DashboardRecoveryView(
-                state: bleModel.dashboardState,
-                onScan: bleModel.scanForDevices,
-                onStopScanning: bleModel.stopScan
-            )
-        }
-    }
-
-    private var connectedDashboard: some View {
-        GeometryReader { proxy in
-            let isLandscape = proxy.size.width > proxy.size.height
-
-            Group {
-                if isLandscape {
-                    HStack(spacing: 16) {
-                        faceGrid
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        chart(width: proxy.size.width * 0.33)
-                            .frame(maxHeight: .infinity)
-                    }
-                    .padding(.horizontal)
-                    .padding(.bottom)
-                    .animation(.spring(response: 0.4, dampingFraction: 0.7), value: isChartsExpanded)
-                } else {
-                    VStack {
-
-                            faceGrid
-
-                        chart(width: nil)
-                            .frame(maxHeight: isChartsExpanded ? 160 : 55)
-                            .padding(.horizontal)
-                            .padding(.bottom)
-                            .animation(.spring(response: 0.4, dampingFraction: 0.7), value: isChartsExpanded)
-                    }
-                }
-            }
-        }
-    }
-
-    private var shouldShowInlineFeedback: Bool {
-        guard bleModel.hasInlineFeedback else { return false }
-
-        if case .failed = bleModel.dashboardState {
-            return false
-        }
-
-        return true
-    }
-
-    private var faceGrid: some View {
-        ContentView.FaceGridSection(
-            bleModel: bleModel,
-            selectedView: bleModel.selectedView,
-            onSetView: { view in
-                _ = bleModel.setView(view)
-            }
-        )
-        .equatable()
-    }
-
-    @ViewBuilder
-    private func chart(width: CGFloat?) -> some View {
-        ChartView(
-            isExpanded: $isChartsExpanded,
-            seedData: bleModel.temperatureData,
-            temperaturePublisher: bleModel.temperatureChartPublisher,
-            selectedUnits: selectedUnits,
-            connected: bleModel.isConnected
-        )
-        .equatable()
-        .legacyGlassBackground(cornerRadius: 32)
-        .frame(width: width, alignment: .top)
-    }
-}
-
-private struct DashboardRecoveryView: View {
-    let state: DashboardState
-    let onScan: () -> Void
-    let onStopScanning: () -> Void
-
-    @Environment(\.openURL) private var openURL
-
-    var body: some View {
-        ContentUnavailableView {
-            Label {
-                Text(state.recoveryTitle)
-            } icon: {
-                state.recoveryImage
-            }
-        } description: {
-            Text(state.recoveryMessage)
-        } actions: {
-            recoveryActions
-        }
-    }
-
-    @ViewBuilder
-    private var recoveryActions: some View {
-        switch state {
-        case .checkingBluetooth, .connecting, .reconnecting, .temporarilyUnavailable:
-            ProgressView()
-                .accessibilityLabel(state.toolbarStatusText)
-
-        case .scanning:
-            VStack(spacing: 12) {
-                ProgressView()
-                    .accessibilityLabel("Scanning for controllers")
-
-                Button("Stop Scanning", systemImage: "stop.circle", action: onStopScanning)
-                    .buttonStyle(.bordered)
-            }
-
-        case .disconnected, .failed:
-            Button("Scan for Controllers", systemImage: "antenna.radiowaves.left.and.right", action: onScan)
-                .buttonStyle(.borderedProminent)
-
-        case .permissionDenied:
-            #if canImport(UIKit)
-            Button("Open Settings", systemImage: "gear") {
-                guard let settingsURL = URL(string: UIApplication.openSettingsURLString) else {
-                    return
-                }
-                openURL(settingsURL)
-            }
-            .buttonStyle(.borderedProminent)
-            #endif
-
-        case .bluetoothOff, .unsupported, .connected:
-            EmptyView()
-        }
-    }
-}
-
-private extension DashboardState {
-    var recoveryTitle: String {
-        switch self {
-        case .checkingBluetooth:
-            return String(localized: "Checking Bluetooth")
-        case .permissionDenied:
-            return String(localized: "Bluetooth Access Required")
-        case .bluetoothOff:
-            return String(localized: "Bluetooth Is Off")
-        case .unsupported:
-            return String(localized: "Bluetooth Isn't Supported")
-        case .temporarilyUnavailable:
-            return String(localized: "Bluetooth Is Temporarily Unavailable")
-        case .disconnected:
-            return String(localized: "No Controller Connected")
-        case .scanning:
-            return String(localized: "Looking for Controllers")
-        case .connecting:
-            return String(localized: "Connecting to Controller")
-        case .reconnecting:
-            return String(localized: "Reconnecting to Controller")
-        case .connected:
-            return String(localized: "Controller Connected")
-        case .failed:
-            return String(localized: "Couldn't Connect")
-        }
-    }
-
-    var recoveryMessage: String {
-        switch self {
-        case .checkingBluetooth:
-            return String(localized: "LumiFur is checking whether Bluetooth is available.")
-        case .permissionDenied:
-            return String(localized: "Allow LumiFur to use Bluetooth in Settings so it can find and connect to your controller.")
-        case .bluetoothOff:
-            return String(localized: "Turn on Bluetooth in Control Centre or Settings. LumiFur will resume automatically.")
-        case .unsupported:
-            return String(localized: "This device can't use the Bluetooth features required by LumiFur.")
-        case .temporarilyUnavailable:
-            return String(localized: "iOS is restoring Bluetooth. LumiFur will try again automatically.")
-        case .disconnected:
-            return String(localized: "Make sure your LumiFur controller is nearby and powered on, then scan to connect.")
-        case .scanning:
-            return String(localized: "Keep your controller nearby and powered on while LumiFur searches.")
-        case .connecting:
-            return String(localized: "Keep your controller nearby while LumiFur finishes connecting.")
-        case .reconnecting:
-            return String(localized: "LumiFur is reconnecting to your previous controller.")
-        case .connected:
-            return String(localized: "Your controller is ready.")
-        case .failed(let message):
-            return String(localized: "\(message) Try scanning again.", comment: "The argument is a complete sentence that says what went wrong.")
-        }
-    }
-
-    var recoveryImage: Image {
-        switch self {
-        case .checkingBluetooth, .scanning, .connecting, .reconnecting:
-            return Image(systemName: "antenna.radiowaves.left.and.right")
-        case .permissionDenied:
-            return Image(systemName: "hand.raised.fill")
-        case .bluetoothOff:
-            // A custom symbol from the asset catalog. SF Symbols has no Bluetooth symbol.
-            return Image("bluetooth.slash.fill")
-        case .unsupported:
-            return Image(systemName: "xmark.circle")
-        case .temporarilyUnavailable, .failed:
-            return Image(systemName: "exclamationmark.triangle")
-        case .disconnected:
-            return Image(systemName: "link.badge.plus")
-        case .connected:
-            return Image(systemName: "checkmark.circle")
-        }
-    }
-}
-
-
-
-struct ChartEntryAnimation: ViewModifier {
-    let isVisible: Bool
-
-    func body(content: Content) -> some View {
-        content
-            .opacity(isVisible ? 1 : 0)
-            .offset(y: isVisible ? 0 : 20)
-            .animation(.easeInOut(duration: 0.3), value: isVisible)
     }
 }
 

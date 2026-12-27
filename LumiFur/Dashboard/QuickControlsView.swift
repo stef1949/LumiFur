@@ -1,0 +1,232 @@
+//
+//  QuickControlsView.swift
+//  LumiFur
+//
+//  The settings people change while wearing the suit. A sheet on iPhone, a side panel on
+//  iPad and Mac.
+//
+
+import SwiftUI
+
+struct QuickControlsView: View {
+    @ObservedObject var bleModel: AccessoryViewModel
+    /// Set when it's shown as a sheet, which needs a way to close it.
+    var onClose: (() -> Void)?
+
+    var body: some View {
+        let form = QuickControlsForm(
+            bleModel: bleModel,
+            values: .init(
+                autoBrightness: bleModel.autoBrightness,
+                auroraMode: bleModel.auroraModeEnabled,
+                accelerometer: bleModel.accelerometerEnabled,
+                sleepMode: bleModel.sleepModeEnabled,
+                message: bleModel.customMessage
+            ),
+            showsHeading: onClose == nil
+        )
+        .equatable()
+
+        if let onClose {
+            NavigationStack {
+                form
+                    .navigationTitle("Quick Controls")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done", action: onClose)
+                        }
+                    }
+            }
+            .presentationDetents([.medium, .large])
+        } else {
+            form
+        }
+    }
+}
+
+/// Redraws only when one of its own values changes, not with every sensor reading.
+private struct QuickControlsForm: View, Equatable {
+    struct Values: Equatable {
+        let autoBrightness: Bool
+        let auroraMode: Bool
+        let accelerometer: Bool
+        let sleepMode: Bool
+        let message: String
+    }
+
+    let bleModel: AccessoryViewModel
+    let values: Values
+    let showsHeading: Bool
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.values == rhs.values && lhs.showsHeading == rhs.showsHeading
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                toggle(.autoBrightness, isOn: values.autoBrightness, \.autoBrightness)
+                toggle(.auroraMode, isOn: values.auroraMode, \.auroraModeEnabled)
+                toggle(.accelerometer, isOn: values.accelerometer, \.accelerometerEnabled)
+                toggle(.sleepMode, isOn: values.sleepMode, \.sleepModeEnabled)
+            } header: {
+                if showsHeading { Text("Quick Controls") }
+            }
+
+            CustomMessageSection(bleModel: bleModel, message: values.message)
+        }
+    }
+
+    private func toggle(
+        _ setting: ControllerSetting,
+        isOn: Bool,
+        _ keyPath: ReferenceWritableKeyPath<AccessoryViewModel, Bool>
+    ) -> some View {
+        Toggle(isOn: Binding(
+            get: { isOn },
+            set: { newValue in
+                bleModel[keyPath: keyPath] = newValue
+                bleModel.writeConfigToCharacteristic()
+            }
+        )) {
+            SettingsLabel(setting)
+        }
+    }
+}
+
+/// Text that scrolls across the visor. Nothing is sent until Send or Clear is used.
+struct CustomMessageSection: View {
+    let bleModel: AccessoryViewModel
+    /// The message on the controller now.
+    let message: String
+
+    @State private var draft: String
+
+    init(bleModel: AccessoryViewModel, message: String) {
+        self.bleModel = bleModel
+        self.message = message
+        _draft = State(initialValue: message)
+    }
+
+    /// The value each speed button sends, from button 1 (slowest) to button 4 (fastest).
+    /// The visor uses the value as a delay, so a lower value scrolls faster.
+    static let speeds: [UInt8] = [250, 200, 150, 100]
+
+    private var isBlank: Bool {
+        draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    var body: some View {
+        Section {
+            TextField("Message", text: $draft, prompt: Text("Type…"))
+                .autocorrectionDisabled()
+                .submitLabel(.send)
+                .onSubmit(send)
+
+            HStack {
+                Button("Clear", role: .destructive, action: clear)
+                    .disabled(draft.isEmpty && message.isEmpty)
+                Spacer()
+                Button("Send", action: send)
+                    .fontWeight(.semibold)
+                    .disabled(isBlank)
+            }
+            .buttonStyle(.borderless)
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Speed")
+                    .accessibilityHidden(true)
+                speedButtons
+            }
+        } header: {
+            Text("Custom Message")
+        } footer: {
+            spaceLeft
+        }
+        .onChange(of: message) { old, new in
+            // Follow a change made elsewhere, but keep text someone is still typing.
+            if draft == old { draft = new }
+        }
+    }
+
+    private func send() {
+        guard !isBlank else { return }
+        bleModel.sendScrollText(draft)
+    }
+
+    private func clear() {
+        draft = ""
+        bleModel.sendScrollText("")
+    }
+
+    private var speedButtons: some View {
+        HStack(spacing: 8) {
+            Text("Slow", comment: "Left end of the row of message speed buttons 1 to 4. Very little room: about 8 characters.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            ForEach(1...Self.speeds.count, id: \.self) { position in
+                Button {
+                    bleModel.sendScrollSpeed(Self.speeds[position - 1])
+                } label: {
+                    Text(position, format: .number)
+                        .frame(maxWidth: .infinity, minHeight: 28)
+                }
+                .buttonStyle(.bordered)
+                .accessibilityLabel(speedLabel(position: position))
+            }
+            Text("Fast", comment: "Right end of the row of message speed buttons 1 to 4. Very little room: about 8 characters.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+        }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Speed"))
+    }
+
+    private func speedLabel(position: Int) -> Text {
+        switch position {
+        case 1:
+            Text("Speed 1 of 4, slowest", comment: "VoiceOver label of the first message speed button.")
+        case Self.speeds.count:
+            Text("Speed 4 of 4, fastest", comment: "VoiceOver label of the last message speed button.")
+        default:
+            Text("Speed \(position) of 4", comment: "VoiceOver label of the middle message speed buttons. The argument is 2 or 3.")
+        }
+    }
+
+    private static let tooLongText = LocalizedStringResource(
+        "Too long. The end won't be sent.",
+        comment: "Warning below the custom message field, also read out once by VoiceOver. The visor gets only the start of the message. One line."
+    )
+
+    /// How much space is left in the custom message. Shown as a percentage because the limit
+    /// is in bytes, so it does not match a number of letters.
+    private var spaceLeft: some View {
+        let isTooLong = ScrollMessageLimit.isTooLong(draft)
+        return Group {
+            if isTooLong {
+                Label {
+                    Text(Self.tooLongText)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                }
+            } else {
+                Text(
+                    "Space left: \(ScrollMessageLimit.freeShare(for: draft), format: .percent)",
+                    comment: "Below the custom message field: how much more text fits. The argument is a percentage, such as 40%. One line."
+                )
+            }
+        }
+        .onChange(of: isTooLong) { _, isTooLong in
+            // Announce the limit once when it is passed, not on every keystroke.
+            guard isTooLong else { return }
+            var announcement = AttributedString(localized: Self.tooLongText)
+            announcement.accessibilitySpeechAnnouncementPriority = .high
+            AccessibilityNotification.Announcement(announcement).post()
+        }
+    }
+}

@@ -7,42 +7,6 @@
 
 import SwiftUI
 
-// This extension makes ConnectionState the single source of truth for its own UI representation.
-extension ConnectionState {
-    var statecolor: Color {
-        switch self {
-        case .connected: return .green
-        case .connecting, .scanning: return .orange
-        case .reconnecting: return .yellow
-        case .failed: return .red
-        case .disconnected, .bluetoothOff: return .gray
-        case .unknown: return .purple
-        }
-    }
-
-    var imageName: String {
-        switch self {
-        case .connected:
-            return "bluetooth.fill"
-        case .connecting, .scanning, .reconnecting:
-            return "antenna.radiowaves.left.and.right"
-        case .disconnected, .bluetoothOff, .unknown:
-           return "wifi.slash"
-        case .failed:
-           return "wifi.exclamationmark"
-        }
-    }
-
-    var isAnimated: Bool {
-        switch self {
-        case .connecting, .scanning, .reconnecting:
-            return true
-        default:
-            return false
-        }
-    }
-}
-
 struct ConnectionFeedbackView: View {
     let message: String
     let onDismiss: () -> Void
@@ -50,21 +14,19 @@ struct ConnectionFeedbackView: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Label {
-                Text(message)
-                    .foregroundStyle(.secondary)
+                Text(verbatim: message)
                     .fixedSize(horizontal: false, vertical: true)
             } icon: {
-                Image(systemName: "exclamationmark.circle.fill")
-                    .foregroundStyle(.orange)
-                    .accessibilityHidden(true)
+                ConnectionStatusSymbol(state: .failed)
             }
 
             Spacer(minLength: 8)
 
-            Button("Dismiss", systemImage: "xmark.circle.fill", action: onDismiss)
+            Button("Dismiss", systemImage: "xmark", action: onDismiss)
                 .labelStyle(.iconOnly)
-                .buttonStyle(.plain)
-                .foregroundStyle(.tertiary)
+                .buttonStyle(.borderless)
+                .foregroundStyle(.secondary)
+                .frame(minWidth: 44, minHeight: 28)
                 .accessibilityHint("Removes this message")
         }
         .font(.callout)
