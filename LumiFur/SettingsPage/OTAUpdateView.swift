@@ -1,11 +1,3 @@
-//
-//  OTAUpdateView.swift
-//  LumiFur
-//
-//  Created by Stephan Ritchie on 6/7/25.
-//
-
-
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -13,22 +5,32 @@ struct OTAUpdateView: View {
     @ObservedObject var viewModel: AccessoryViewModel
     @ObservedObject var releaseViewModel: ReleaseViewModel
     @StateObject private var coordinator = FirmwareUpdateCoordinator()
+    @Environment(\.dismiss) private var dismiss
     @State private var showingFileImporter = false
+    @State private var pendingFile: URL?
+    @State private var confirmingCancel = false
+    @State private var uploadResult: FirmwarePhase?
+    @State private var retry: FirmwareAction = .check
+    @State private var downloadedAsset: GitHubReleaseAsset?
+    @State private var initialCheck = true
 
     var body: some View {
-        List {
-            headerSection
-            versionSection
-            progressSection
-            actionSection
-            recoverySection
-            releaseNotesSection
-        }
-        .navigationTitle("Firmware Update")
-        .navigationBarTitleDisplayMode(.inline)
+        FirmwareScreen(
+            phase: phase,
+            installed: versionText(coordinator.installedVersionDisplay),
+            latest: versionText(coordinator.latestVersionDisplay),
+            connected: viewModel.isConnected,
+            busy: coordinator.isBusy,
+            release: coordinator.selectedRelease,
+            asset: coordinator.selectedAsset,
+            perform: perform
+        )
+        .interactiveDismissDisabled(viewModel.otaState.isActive)
         .task {
+            recordResult(viewModel.otaState)
             coordinator.attach(releaseViewModel: releaseViewModel)
             await coordinator.refresh(usingInstalledFirmware: viewModel.firmwareVersion)
+            initialCheck = false
         }
         .onChange(of: viewModel.firmwareVersion) { _, newValue in
             coordinator.updateInstalledVersion(newValue)
@@ -36,221 +38,302 @@ struct OTAUpdateView: View {
         .onChange(of: releaseViewModel.controllerReleases) {
             coordinator.refreshSelection(usingInstalledFirmware: viewModel.firmwareVersion)
         }
-        .fileImporter(
-            isPresented: $showingFileImporter,
-            allowedContentTypes: [.item],
-            allowsMultipleSelection: false
-        ) { result in
-            coordinator.handleLocalFirmwareSelection(result: result) { data in
-                viewModel.startOTAUpdate(firmwareData: data)
+        .onReceive(viewModel.$otaState.dropFirst(), perform: recordResult)
+        .fileImporter(isPresented: $showingFileImporter, allowedContentTypes: [.item], allowsMultipleSelection: false) { result in
+            switch result {
+            case .success(let files): pendingFile = files.first
+            case .failure: importFirmware(result)
             }
+        }
+        .alert("Install \(pendingFile?.lastPathComponent ?? "")?", isPresented: Binding(
+            get: { pendingFile != nil },
+            set: { if !$0 { pendingFile = nil } }
+        ), presenting: pendingFile) { file in
+            Button("Install") { importFirmware(.success([file])) }
+                .disabled(!viewModel.isConnected || viewModel.otaState.isActive)
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("Keep the controller on and nearby.")
+        }
+        .alert("Cancel installation?", isPresented: $confirmingCancel) {
+            Button("Cancel Installation", role: .destructive) {
+                if viewModel.otaState.isActive { viewModel.abortOTAUpdate() }
+            }
+            Button("Keep Installing", role: .cancel) {}
+        } message: {
+            Text("The upload will stop. You’ll need to start again from the beginning.")
         }
     }
 
-    private var headerSection: some View {
-        Section {
-            VStack(spacing: 12) {
-                Image(systemName: "arrow.up.circle.dotted")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 72, height: 72)
-                    .foregroundStyle(.white, .blue.opacity(0.55))
-                    .symbolRenderingMode(.palette)
-
-                Text("Update your LumiFur controller firmware safely and keep your effects up to date.")
-                    .font(.callout)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 8)
+    // A controller reply can reset the model to idle before the result is read.
+    private func recordResult(_ state: AccessoryViewModel.OTAState) {
+        switch state {
+        case .completed: uploadResult = .finished
+        case .failed(let message): uploadResult = .failed(message)
+        case .aborted: uploadResult = .cancelled
+        default: break
         }
     }
 
-    private var versionSection: some View {
-        Section("Firmware Status") {
-            statusRow(
-                title: LocalizedStringResource("Installed", comment: "Label for the installed firmware version."),
-                value: versionText(coordinator.installedVersionDisplay),
-                valueColor: .primary
-            )
-
-            statusRow(
-                title: LocalizedStringResource("Latest", comment: "Label for the latest available firmware version."),
-                value: versionText(coordinator.latestVersionDisplay),
-                valueColor: .primary
-            )
-
-            HStack {
-                Text("Status")
-                Spacer()
-                Text(coordinator.firmwareStatus.label)
-                    .font(.caption.weight(.semibold))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .foregroundStyle(.white)
-                    .background(coordinator.firmwareStatus.color, in: Capsule())
-            }
+    private var phase: FirmwarePhase {
+        switch viewModel.otaState {
+        case .preparing: return .installing(nil, nil)
+        case .uploading: return .installing(viewModel.otaProgress, viewModel.otaEstimatedRemainingSeconds)
+        case .finalizing: return .installing(1, nil)
+        default: break
+        }
+        if let uploadResult { return uploadResult }
+        if coordinator.isDownloading { return .downloading(coordinator.downloadProgress) }
+        if !viewModel.isConnected { return .disconnected }
+        if initialCheck || coordinator.isCheckingReleases { return .checking }
+        if let error = coordinator.lastError {
+            return retry == .check ? .checkFailed(error) : .failed(error)
+        }
+        if coordinator.downloadedFirmwareData != nil, downloadedAsset == coordinator.selectedAsset {
+            return .ready(coordinator.downloadedAssetName, coordinator.downloadIntegrityMessage)
+        }
+        switch coordinator.firmwareStatus {
+        case .upToDate: return .current
+        case .updateAvailable: return coordinator.canDownloadLatest ? .available : .checkFailed(nil)
+        case .unableToDetermine: return .checkFailed(nil)
         }
     }
 
-    private var progressSection: some View {
-        Section("Progress") {
-            if coordinator.isCheckingReleases {
-                HStack(spacing: 8) {
-                    ProgressView()
-                    Text("Checking latest firmware releases…")
-                }
-            }
-
-            if coordinator.isDownloading {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Downloading \(coordinator.downloadedAssetName)")
-                        .font(.subheadline)
-                    ProgressView(value: coordinator.downloadProgress)
-                    Text(coordinator.downloadProgress, format: .percent.precision(.fractionLength(0)))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-
-            if let integrityMessage = coordinator.downloadIntegrityMessage {
-                Text(integrityMessage)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.green)
-            }
-
-            if viewModel.otaState.isActive || viewModel.otaState == .completed {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(viewModel.otaStatusMessage)
-                        .font(.subheadline)
-                        .foregroundStyle(viewModel.otaState.isError ? .red : .primary)
-                    if viewModel.otaProgress > 0 {
-                        ProgressView(value: viewModel.otaProgress)
-                        Text("\(viewModel.otaProgress, format: .percent.precision(.fractionLength(0))) uploaded")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    if let remaining = viewModel.otaEstimatedRemainingSeconds {
-                        Text("Estimated remaining: \(formatRemainingTime(remaining))")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            }
-
-            if let errorMessage = coordinator.lastError {
-                Text(errorMessage)
-                    .font(.footnote)
-                    .foregroundStyle(.red)
-            }
-        }
-    }
-
-    private var actionSection: some View {
-        Section("Actions") {
-            Button {
-                Task {
-                    await coordinator.refresh(usingInstalledFirmware: viewModel.firmwareVersion, force: true)
-                }
-            } label: {
-                Label("Check for Updates", systemImage: "arrow.clockwise")
-            }
-            .disabled(coordinator.isBusy)
-
-            Button {
-                Task {
-                    await coordinator.downloadLatestFirmware()
-                }
-            } label: {
-                Label(coordinator.downloadButtonTitle, systemImage: "arrow.down.circle")
-            }
-            .disabled(!coordinator.canDownloadLatest || coordinator.isBusy)
-
-            Button {
-                if let downloaded = coordinator.consumeDownloadedFirmwareData() {
-                    viewModel.startOTAUpdate(firmwareData: downloaded)
-                }
-            } label: {
-                Label("Start OTA Upload", systemImage: "arrow.up.circle")
-            }
-            .disabled(coordinator.downloadedFirmwareData == nil || viewModel.otaState.isActive || !viewModel.isConnected)
-
-            Button {
-                showingFileImporter = true
-            } label: {
-                Label("Select Local Firmware File", systemImage: "folder")
-            }
-            .disabled(viewModel.otaState.isActive || coordinator.isBusy)
-
-            if viewModel.otaState.isActive {
-                Button(role: .destructive) {
-                    viewModel.abortOTAUpdate()
-                } label: {
-                    Label("Abort OTA Upload", systemImage: "xmark.circle")
-                }
-            }
-        }
-    }
-
-    private var recoverySection: some View {
-        Section("Recovery") {
-            VStack(alignment: .leading, spacing: 8) {
-                Label("Keep the controller powered and near your iPhone until the upload finishes.", systemImage: "bolt.horizontal.circle")
-                Label("If an upload fails, leave the controller on, reconnect in Bluetooth settings, then retry the same firmware file.", systemImage: "arrow.clockwise.circle")
-                Label("If the controller does not respond after retrying, power-cycle it once before starting another upload.", systemImage: "power.circle")
-            }
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-        }
-    }
-
-    private var releaseNotesSection: some View {
-        Section("Release Notes") {
-            if let release = coordinator.selectedRelease {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Text(verbatim: release.displayName)
-                            .font(.headline)
-                        Spacer()
-                        Text(release.publishedAt, style: .date)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-
-                    if let asset = coordinator.selectedAsset {
-                        Text("Selected asset: \(asset.name) (\(ByteCountFormatter.string(fromByteCount: Int64(asset.size), countStyle: .file)))")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-
-                    MarkdownTextView(
-                        markdown: release.body?.trimmingCharacters(in: .whitespacesAndNewlines) ?? String(localized: "_No release notes provided._", comment: "Markdown. Keep the underscores, which make the text italic.")
-                    )
-                    .font(.footnote)
-                }
-            } else if coordinator.isCheckingReleases {
-                Text("Loading release notes…")
-                    .foregroundStyle(.secondary)
-            } else {
-                Text("No firmware release data is available yet.")
-                    .foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    /// The coordinator uses "Unknown" as a marker, so it's only replaced when shown.
     private func versionText(_ version: String) -> String {
-        guard version == FirmwareUpdateCoordinator.unknownVersion else { return version }
-        return String(localized: "Unknown", comment: "Shown instead of a firmware version that can't be determined.")
+        version == FirmwareUpdateCoordinator.unknownVersion ? String(localized: "Unknown") : version
     }
 
-    private func statusRow(title: LocalizedStringResource, value: String, valueColor: Color) -> some View {
-        HStack {
-            Text(title)
-            Spacer()
-            Text(verbatim: value)
-                .foregroundStyle(valueColor)
+    private func perform(_ action: FirmwareAction) {
+        switch action {
+        case .done: dismiss()
+        case .cancel: confirmingCancel = true
+        case .choose: showingFileImporter = true
+        case .retry: perform(retry)
+        case .check:
+            uploadResult = nil
+            retry = .check
+            Task { await coordinator.refresh(usingInstalledFirmware: viewModel.firmwareVersion, force: true) }
+        case .download:
+            uploadResult = nil
+            retry = .download
+            downloadedAsset = coordinator.selectedAsset
+            Task { await coordinator.downloadLatestFirmware() }
+        case .install:
+            if let downloaded = coordinator.consumeDownloadedFirmwareData() {
+                retry = .download
+                viewModel.startOTAUpdate(firmwareData: downloaded)
+            }
+        }
+    }
+
+    private func importFirmware(_ result: Result<[URL], Error>) {
+        uploadResult = nil
+        retry = .choose
+        coordinator.handleLocalFirmwareSelection(result: result) { data in
+            viewModel.startOTAUpdate(firmwareData: data)
+        }
+    }
+}
+
+private enum FirmwareAction {
+    case check, download, install, done, retry, choose, cancel
+}
+
+private enum FirmwarePhase: Equatable {
+    case checking, current, available, downloading(Double), ready(String, String?)
+    case installing(Double?, TimeInterval?), finished, failed(String), cancelled
+    case disconnected, checkFailed(String?)
+
+    var status: (title: String, symbol: String) {
+        switch self {
+        case .checking: (String(localized: "Checking for updates…"), "arrow.clockwise")
+        case .current: (String(localized: "Up to date"), "checkmark.circle")
+        case .available: (String(localized: "Update available"), "arrow.down.circle")
+        case .downloading: (String(localized: "Downloading…"), "arrow.down.circle")
+        case .ready: (String(localized: "Ready to install"), "checkmark.circle")
+        case .installing: (String(localized: "Installing…"), "arrow.up.circle")
+        case .finished: (String(localized: "Upload complete"), "checkmark.circle")
+        case .failed: (String(localized: "Update failed"), ConnectionState.failed.symbolName)
+        case .cancelled: (String(localized: "Update cancelled"), "xmark.circle")
+        case .disconnected: (ConnectionState.disconnected.localizedLabel, ConnectionState.disconnected.symbolName)
+        case .checkFailed: (String(localized: "Couldn’t check for updates"), ConnectionState.failed.symbolName)
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .failed, .cancelled, .checkFailed: .orange
+        default: .secondary
+        }
+    }
+
+    var waiting: Bool {
+        switch self {
+        case .checking, .downloading: true
+        default: false
+        }
+    }
+
+    var installing: Bool {
+        if case .installing = self { return true }
+        return false
+    }
+
+    var announcement: String? {
+        switch self {
+        case .finished, .failed, .checkFailed: status.title
+        default: nil
+        }
+    }
+}
+
+private struct FirmwareScreen: View {
+    let phase: FirmwarePhase
+    let installed: String
+    let latest: String
+    let connected: Bool
+    var busy = false
+    var release: GitHubRelease?
+    var asset: GitHubReleaseAsset?
+    let perform: (FirmwareAction) -> Void
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    LabeledContent("Installed", value: installed)
+                    LabeledContent("Latest", value: latest)
+                    VStack(alignment: .leading, spacing: DesignMetrics.spacing) {
+                        Label {
+                            Text(verbatim: phase.status.title)
+                        } icon: {
+                            Image(systemName: phase.status.symbol).foregroundStyle(phase.color)
+                        }
+                        .font(.headline)
+                        .accessibilityAddTraits(.isHeader)
+                        details
+                    }
+                    .padding(.vertical, DesignMetrics.tightSpacing)
+                }
+
+                primaryAction
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+
+                if !phase.installing {
+                    Section {
+                        Button("Check Again", systemImage: "arrow.clockwise") { perform(.check) }
+                        Button("Choose Firmware File", systemImage: "folder") { perform(.choose) }
+                            .disabled(!connected)
+                    }
+                    .disabled(busy || phase.waiting)
+                }
+
+                Section("Release Notes") {
+                    if let release {
+                        ReleaseDetails(release: release)
+                        if let asset {
+                            Text(verbatim: "\(asset.name) (\(ByteCountFormatter.string(fromByteCount: Int64(asset.size), countStyle: .file)))")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    } else if phase == .checking {
+                        Text("Loading release notes…")
+                    } else {
+                        Text("No firmware release data is available yet.")
+                    }
+                }
+            }
+            .frame(maxWidth: DesignMetrics.readableWidth)
+            .frame(maxWidth: .infinity)
+            .background(Color(uiColor: .systemGroupedBackground))
+            .navigationTitle("Firmware Update")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if phase != .finished {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { perform(.done) }
+                            .disabled(phase.installing)
+                    }
+                }
+            }
+        }
+        .onChange(of: phase.announcement) { _, message in
+            if let message { AccessibilityNotification.Announcement(message).post() }
+        }
+    }
+
+    @ViewBuilder
+    private var primaryAction: some View {
+        switch phase {
+        case .available: action("Download", .download)
+        case .ready: action("Install", .install)
+        case .finished: action("Done", .done)
+        case .failed, .cancelled, .checkFailed:
+            action("Try Again", .retry).disabled(!connected || busy)
+        case .installing:
+            Button(role: .destructive) { perform(.cancel) } label: {
+                Text("Cancel Installation").frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.borderless)
+        default: EmptyView()
+        }
+    }
+
+    private func action(_ title: LocalizedStringResource, _ action: FirmwareAction) -> some View {
+        Button { perform(action) } label: {
+            Text(title).frame(maxWidth: .infinity)
+        }
+        .mainActionStyle()
+    }
+
+    @ViewBuilder
+    private var details: some View {
+        switch phase {
+        case .checking: progress(nil)
+        case .downloading(let value): progress(value)
+        case .ready(let name, let integrity):
+            Text(verbatim: name)
+            if let integrity { Text(verbatim: integrity).font(.footnote) }
+        case .installing(let value, let remaining):
+            progress(value)
+            if let remaining {
+                Text("Estimated remaining: \(formatRemainingTime(remaining))")
+            }
+            Text("Keep the controller on and nearby.")
+        case .finished:
+            Text("The controller will finish installing the update and restart.")
+        case .failed(let error):
+            Text(verbatim: error)
+            recovery
+        case .cancelled: recovery
+        case .checkFailed(let error):
+            if let error { Text(verbatim: error) }
+        case .disconnected:
+            Text("Connect your controller to install firmware.")
+        default: EmptyView()
+        }
+    }
+
+    private var recovery: some View {
+        Text("Leave the controller on. Reconnect if needed, then try the same firmware again. If the controller still doesn’t respond, turn it off and on.")
+            .font(.callout)
+    }
+
+    private func progress(_ value: Double?) -> some View {
+        VStack(alignment: .leading, spacing: DesignMetrics.tightSpacing) {
+            ProgressView(value: value)
+                .progressViewStyle(.linear)
+                .tint(.secondary)
+                .accessibilityLabel(Text(verbatim: phase.status.title))
+            if let value {
+                Text(value, format: .percent.precision(.fractionLength(0)).rounded(rule: .down))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            } else {
+                Text(0, format: .percent).hidden()
+            }
         }
     }
 
@@ -282,28 +365,6 @@ private final class FirmwareUpdateCoordinator: ObservableObject {
         case upToDate
         case updateAvailable
         case unableToDetermine
-
-        var label: LocalizedStringResource {
-            switch self {
-            case .upToDate:
-                return LocalizedStringResource("Up to date", comment: "Firmware status, shown in a small badge.")
-            case .updateAvailable:
-                return LocalizedStringResource("Update available", comment: "Firmware status, shown in a small badge.")
-            case .unableToDetermine:
-                return LocalizedStringResource("Unable to determine", comment: "Firmware status, shown in a small badge.")
-            }
-        }
-
-        var color: Color {
-            switch self {
-            case .upToDate:
-                return .green
-            case .updateAvailable:
-                return .orange
-            case .unableToDetermine:
-                return .gray
-            }
-        }
     }
 
     static let unknownVersion = "Unknown"
@@ -323,12 +384,6 @@ private final class FirmwareUpdateCoordinator: ObservableObject {
 
     var isBusy: Bool { isCheckingReleases || isDownloading }
     var canDownloadLatest: Bool { selectedRelease != nil && selectedAsset != nil }
-
-    var downloadButtonTitle: String {
-        guard let release = selectedRelease else { return String(localized: "Download Latest Firmware") }
-        let tag = SemanticVersion.parse(release.tagName)?.displayString ?? release.tagName
-        return String(localized: "Download Firmware \(tag)", comment: "The argument is a version number.")
-    }
 
     private var releaseViewModel: ReleaseViewModel?
     private let firmwareService = GitHubService(owner: "stef1949", repo: "LumiFur_Controller")
@@ -493,9 +548,28 @@ private final class FirmwareUpdateCoordinator: ObservableObject {
     }
 }
 
-private extension AccessoryViewModel.OTAState {
-    var isError: Bool {
-        if case .failed = self { return true }
-        return false
-    }
+#if DEBUG
+@MainActor
+private func firmwarePreview(_ phase: FirmwarePhase) -> some View {
+    FirmwareScreen(
+        phase: phase,
+        installed: "2.1.0",
+        latest: phase == .current ? "2.1.0" : "2.2.0",
+        connected: phase != .disconnected,
+        perform: { _ in }
+    )
 }
+
+#Preview("Checking") { firmwarePreview(.checking) }
+#Preview("Up to date") { firmwarePreview(.current) }
+#Preview("Available") { firmwarePreview(.available) }
+#Preview("Downloading") { firmwarePreview(.downloading(0.42)) }
+#Preview("Ready") { firmwarePreview(.ready("firmware.bin", nil)) }
+#Preview("Preparing") { firmwarePreview(.installing(nil, nil)) }
+#Preview("Installing") { firmwarePreview(.installing(0.63, 95)) }
+#Preview("Finished") { firmwarePreview(.finished) }
+#Preview("Failed") { firmwarePreview(.failed(URLError(.timedOut).localizedDescription)) }
+#Preview("Cancelled") { firmwarePreview(.cancelled) }
+#Preview("Disconnected") { firmwarePreview(.disconnected) }
+#Preview("Check failed") { firmwarePreview(.checkFailed(URLError(.notConnectedToInternet).localizedDescription)) }
+#endif
