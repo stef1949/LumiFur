@@ -206,7 +206,7 @@
 		35D1A1152D9A377700AEC573 /* ReleaseViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleaseViewModel.swift; sourceTree = "<group>"; };
 		35DA3A5C2C8739FB0039D19D /* LumiFur.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LumiFur.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		35DA3A5F2C8739FB0039D19D /* LumiFurApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LumiFurApp.swift; sourceTree = "<group>"; };
-		35DA3A612C8739FB0039D19D /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ContentView.swift; path = /Users/stephanritchie/Documents/Xcode/LumiFur/LumiFur/ContentView.swift; sourceTree = "<absolute>"; };
+		35DA3A612C8739FB0039D19D /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ContentView.swift; path = LumiFur/ContentView.swift; sourceTree = SOURCE_ROOT; };
 		35DA3A672C8739FD0039D19D /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
 		35DA3A6D2C8739FD0039D19D /* LumiFurTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LumiFurTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		35DA3A712C8739FD0039D19D /* LumiFurTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LumiFurTests.swift; sourceTree = "<group>"; };
