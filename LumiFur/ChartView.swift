@@ -44,8 +44,9 @@ struct ChartView: View, Equatable {
         let _ = IdleCPUDiagnostics.shared.recordViewBody("ChartView")
         chart
             .accessibilityLabel("Temperature chart")
-            // Runs while the chart is on screen and the app is active, and starts again after either changes.
-            .task(id: scenePhase) {
+            // Runs while the chart is on screen and the app is active. A new unit restarts it, because
+            // the running task would keep using the old one.
+            .task(id: UpdateConditions(scenePhase: scenePhase, unit: displayUnit)) {
                 guard scenePhase == .active else { return }
                 show(seedData, animated: false)
                 for await newSamples in temperaturePublisher.values {
@@ -56,6 +57,11 @@ struct ChartView: View, Equatable {
             .onChange(of: displayUnit) { _, _ in
                 updateYAxisDomain(with: samples)
             }
+    }
+
+    private struct UpdateConditions: Equatable {
+        let scenePhase: ScenePhase
+        let unit: TempUnit
     }
 
     // MARK: - Chart Builder
