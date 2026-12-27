@@ -69,6 +69,7 @@ struct WatchSettingsView: View {
                     .accessibilityHidden(true)
             }
         }
+        .padding(.vertical, DesignMetrics.tightSpacing)
         .frame(minHeight: 44)
     }
 }

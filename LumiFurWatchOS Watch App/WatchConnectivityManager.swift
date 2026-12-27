@@ -169,11 +169,6 @@ final class WatchConnectivityManager: NSObject, ObservableObject, WCSessionDeleg
         updated.autoBrightness = enabled
         updateConfiguration(updated)
     }
-    func setStaticColorEnabled(_ enabled: Bool) {
-        var updated = configuration
-        updated.staticColorEnabled = enabled
-        updateConfiguration(updated)
-    }
     func setmouthBrightnessOverride(_ enabled: Bool) {
         var updated = configuration
         updated.mouthBrightnessOverrideEnabled = enabled
@@ -481,7 +476,8 @@ final class WatchConnectivityManager: NSObject, ObservableObject, WCSessionDeleg
             customMessage: "",
             temperatureText: history.last.map { TemperatureData.celsiusText($0.temperature) } ?? "--",
             temperatureC: history.last?.temperature,
-            temperatureTimestamp: history.last?.timestamp
+            temperatureTimestamp: history.last?.timestamp,
+            temperatureUnit: UserDefaults.standard.string(forKey: TempUnit.storageKey).flatMap(TempUnit.init)
         ), persist: false)
         temperatureHistory = history.map { .init(timestamp: $0.timestamp, temperatureC: $0.temperature) }
     }

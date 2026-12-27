@@ -112,7 +112,7 @@ private struct ControllerStatusRow: View {
 
     private var temperature: String? {
         guard model.controllerState.isConnected else { return nil }
-        return model.temperatureC.map { Reading.temperature(celsius: $0) }
+        return model.temperatureC.map { Reading.temperature(celsius: $0, unit: model.temperatureUnit.unit) }
     }
 
     /// One line, or two on small watches and in longer languages.
