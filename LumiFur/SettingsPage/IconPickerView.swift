@@ -15,7 +15,7 @@ struct AppIcon: Identifiable, Equatable {
     /// The asset name used for preview
     let assetName: String
     /// A user-friendly label
-    let displayName: String
+    let displayName: LocalizedStringResource
 
     // Use a stable ID instead of a random UUID
     var id: String { iconName ?? "primary" }
@@ -24,15 +24,15 @@ struct AppIcon: Identifiable, Equatable {
 // MARK: - Available icons
 
 let appIcons: [AppIcon] = [
-    AppIcon(iconName: nil,            assetName: "LumFur2026Logo-iOS-Default-1024x1024@1x.png",       displayName: "Default"),
-    AppIcon(iconName: "bluegreen",    assetName: "bluegreen",     displayName: "Blue Green"),
-    AppIcon(iconName: "glassrainbow", assetName: "glassrainbow",  displayName: "Glass Rainbow"),
-    AppIcon(iconName: "lilaclight",   assetName: "lilaclight",    displayName: "Lilac Light"),
-    AppIcon(iconName: "monochrome",   assetName: "monochrome",    displayName: "Monochrome"),
-    AppIcon(iconName: "orangebow",    assetName: "orangebow",     displayName: "Orange Bow"),
-    AppIcon(iconName: "pinkbow",      assetName: "pinkbow",       displayName: "Pink Bow"),
-    AppIcon(iconName: "pinkpalette",  assetName: "pinkpalette",   displayName: "Pink Palette"),
-    AppIcon(iconName: "purplebow",    assetName: "purplebow",     displayName: "Purple Bow")
+    AppIcon(iconName: nil,            assetName: "LumFur2026Logo-iOS-Default-1024x1024@1x.png",       displayName: LocalizedStringResource("Default", comment: "The default app icon, or the default boop behaviour.")),
+    AppIcon(iconName: "bluegreen",    assetName: "bluegreen",     displayName: LocalizedStringResource("Blue Green", comment: "Name of an app icon.")),
+    AppIcon(iconName: "glassrainbow", assetName: "glassrainbow",  displayName: LocalizedStringResource("Glass Rainbow", comment: "Name of an app icon.")),
+    AppIcon(iconName: "lilaclight",   assetName: "lilaclight",    displayName: LocalizedStringResource("Lilac Light", comment: "Name of an app icon.")),
+    AppIcon(iconName: "monochrome",   assetName: "monochrome",    displayName: LocalizedStringResource("Monochrome", comment: "Name of an app icon.")),
+    AppIcon(iconName: "orangebow",    assetName: "orangebow",     displayName: LocalizedStringResource("Orange Bow", comment: "Name of an app icon.")),
+    AppIcon(iconName: "pinkbow",      assetName: "pinkbow",       displayName: LocalizedStringResource("Pink Bow", comment: "Name of an app icon.")),
+    AppIcon(iconName: "pinkpalette",  assetName: "pinkpalette",   displayName: LocalizedStringResource("Pink Palette", comment: "Name of an app icon.")),
+    AppIcon(iconName: "purplebow",    assetName: "purplebow",     displayName: LocalizedStringResource("Purple Bow", comment: "Name of an app icon."))
 ]
 
 // MARK: - Icon Picker View
@@ -181,7 +181,7 @@ struct AppIconPickerView: View {
         // Validate platform support and configuration before attempting the change
         guard UIApplication.shared.supportsAlternateIcons else {
             self.isChangingIcon = false
-            self.errorMessage = "This device does not support alternate app icons."
+            self.errorMessage = String(localized: "This device does not support alternate app icons.")
             return
         }
         if let name = icon.iconName {
@@ -189,7 +189,10 @@ struct AppIconPickerView: View {
             let configured = availableAlternateIcons
             if !configured.contains(name) {
                 self.isChangingIcon = false
-                self.errorMessage = "Alternate icon '" + name + "' is not configured.\nAdd a CFBundleAlternateIcons entry named '" + name + "' in Info.plist and include the icon files."
+                self.errorMessage = String(
+                    localized: "Alternate icon '\(name)' is not configured.\nAdd a CFBundleAlternateIcons entry named '\(name)' in Info.plist and include the icon files.",
+                    comment: "Setup error. Both arguments are the icon's technical name. Don't translate CFBundleAlternateIcons or Info.plist."
+                )
                 return
             }
         }
@@ -208,7 +211,7 @@ struct AppIconPickerView: View {
         #else
         // Non-iOS platforms: just reset state + show a friendly message if you want
         isChangingIcon = false
-        errorMessage = "Changing app icons is not supported on this platform."
+        errorMessage = String(localized: "Changing app icons is not supported on this platform.")
         self.onIconChanged?(icon.iconName)
         #endif
     }

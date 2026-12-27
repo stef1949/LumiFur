@@ -183,16 +183,16 @@ enum NetworkError: Error, LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidURL:
-            return "The URL provided was invalid."
+            return String(localized: "The URL provided was invalid.")
         case .serverError(let code, let response):
-            let details = response ?? "No additional details."
-            return "The server returned an error. Status Code: \(code). Details: \(details)"
+            let details = response ?? String(localized: "No additional details.", comment: "Shown as the details of a server error.")
+            return String(localized: "The server returned an error. Status Code: \(code). Details: \(details)", comment: "The first argument is an HTTP status code. The second is the server's own text.")
         case .decodingFailed(let error):
-            return "Failed to decode the server response: \(error.localizedDescription)"
+            return String(localized: "Failed to decode the server response: \(error.localizedDescription)")
         case .integrityCheckFailed(let expected, let actual):
-            return "Downloaded firmware failed checksum verification. Expected SHA-256 \(expected), got \(actual)."
+            return String(localized: "Downloaded firmware failed checksum verification. Expected SHA-256 \(expected), got \(actual).")
         case .other(let error):
-            return "An unexpected error occurred: \(error.localizedDescription)"
+            return String(localized: "An unexpected error occurred: \(error.localizedDescription)")
         }
     }
 }

@@ -12,7 +12,7 @@ struct ReleaseNotesView: View {
      @State private var isLoading = true // Start in loading state
      @State private var errorMessage: String? = nil
      */
-    let title: String
+    let title: LocalizedStringResource
     let releases: [GitHubRelease]
     
     var body: some View {
@@ -35,7 +35,7 @@ struct ReleaseNotesView: View {
         }
         .compatibleScrollContentBackgroundHidden()
         //.listSectionSeparator(.hidden)
-        .navigationTitle(title)
+        .navigationTitle(Text(title))
         .navigationBarTitleDisplayMode(.inline)
         .border(.green)
         
@@ -46,7 +46,7 @@ struct ReleaseNotesView: View {
         VStack(alignment: .leading, spacing: 12) {
             // Header for the release
             HStack {
-                Text(release.displayName)
+                Text(verbatim: release.displayName)
                 //.font(.title2.bold())
                 Spacer()
                 Text(release.publishedAt, style: .date)
@@ -57,7 +57,7 @@ struct ReleaseNotesView: View {
             Divider()
             
             MarkdownTextView(
-                markdown: release.body?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "_No release notes provided._"
+                markdown: release.body?.trimmingCharacters(in: .whitespacesAndNewlines) ?? String(localized: "_No release notes provided._", comment: "Markdown. Keep the underscores, which make the text italic.")
             )
             .font(.footnote)
             .frame(maxWidth: .infinity, alignment: .leading)
