@@ -257,7 +257,7 @@ struct ContentView: View {
             receivedFaceFromWatch: viewModel.receivedFaceFromWatch,
             onHandleWatchFaceSelection: handleWatchFaceSelection
         )
-        .inspector(isPresented: isCompact ? .constant(false) : quickControls) {
+        .inspector(isPresented: quickControlsPanel) {
             QuickControlsView(bleModel: bleModel, messageDraft: $messageDraft)
                 .inspectorColumnWidth(min: 280, ideal: 320, max: 380)
         }
@@ -300,9 +300,14 @@ struct ContentView: View {
         }
         return Binding(
             get: { isConnected && showsQuickControlsPanel },
-            // Losing the connection also hides the panel. Don't remember that as a choice.
-            set: { if isConnected { showsQuickControlsPanel = $0 } }
+            set: { showsQuickControlsPanel = $0 }
         )
+    }
+
+    /// The system closes the panel itself when a window gets narrow or the connection is lost.
+    /// Ignore that, so only the button and the menu decide whether it comes back.
+    private var quickControlsPanel: Binding<Bool> {
+        Binding(get: { !isCompact && quickControls.wrappedValue }, set: { _ in })
     }
 
     private var commandContext: AppCommandContext {
