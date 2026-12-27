@@ -148,7 +148,13 @@ struct SmallWidgetView: View {
             }
 
             Label {
-                Text("View: \(entry.selectedView)")
+                // Without room for the whole text, show the number alone instead of cutting it off.
+                ViewThatFits(in: .horizontal) {
+                    Text("View: \(entry.selectedView)")
+                    Text(verbatim: entry.selectedView.formatted())
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("View: \(entry.selectedView)"))
             } icon: {
                 Image(systemName: "display")
                     .frame(width:10)
@@ -239,8 +245,17 @@ struct MediumWidgetView: View {
                 Spacer()
                 // --- INTERACTIVE BUTTON ---
                 Button(intent: ChangeLumiFurViewIntent()) { // Create instance of the intent
-                    Label("Next View", systemImage: "arrow.right.circle")
+                    Label {
+                        Text(LocalizedStringResource(
+                            "nextView.short",
+                            defaultValue: "Next View",
+                            comment: "Button in the medium widget that shows the next view. Very little room: about 9 characters. VoiceOver reads the full \"Next View\" text instead."
+                        ))
+                    } icon: {
+                        Image(systemName: "arrow.right.circle")
+                    }
                 }
+                .accessibilityLabel(Text("Next View"))
                 .tint(.blue) // Style the button
             }
         }

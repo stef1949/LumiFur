@@ -262,6 +262,30 @@
         }
       }
     },
+    "nextView.short" : {
+      "comment" : "Button in the medium widget that shows the next view. Very little room: about 9 characters. VoiceOver reads the full \"Next View\" text instead.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Weiter"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Next View"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Suivante"
+          }
+        }
+      }
+    },
     "No Controller" : {
       "comment" : "Small widget: no controller is connected. One short line.",
       "localizations" : {
