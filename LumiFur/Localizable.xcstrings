@@ -2738,6 +2738,7 @@
     },
     "Fancy Mode" : {
       "comment" : "Switch that adds rainbow, aurora-like visual effects to this app's own interface. It does not change the visor. Not the same as Aurora Mode, which is a visor setting.",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {

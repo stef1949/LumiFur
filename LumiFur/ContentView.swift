@@ -144,7 +144,8 @@ struct ContentView: View {
     @ObservedObject var bleModel: AccessoryViewModel
     
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding: Bool = false
-    @AppStorage("fancyMode") private var fancyMode: Bool = false
+    // Fancy Mode is hidden for now, see AdvancedSettingsPage.
+    // @AppStorage("fancyMode") private var fancyMode: Bool = false
     //@AppStorage("charts") var isChartsExpanded = false
     @AppStorage("charts") var isChartsExpanded = false // This now drives the ChartView
     @State private var customMessageText: String = ""
