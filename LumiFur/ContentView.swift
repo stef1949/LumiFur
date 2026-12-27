@@ -1134,7 +1134,11 @@ private struct DashboardRecoveryView: View {
 
     var body: some View {
         ContentUnavailableView {
-            Label(state.recoveryTitle, systemImage: state.recoverySymbol)
+            Label {
+                Text(state.recoveryTitle)
+            } icon: {
+                state.recoveryImage
+            }
         } description: {
             Text(state.recoveryMessage)
         } actions: {
@@ -1234,22 +1238,23 @@ private extension DashboardState {
         }
     }
 
-    var recoverySymbol: String {
+    var recoveryImage: Image {
         switch self {
         case .checkingBluetooth, .scanning, .connecting, .reconnecting:
-            return "antenna.radiowaves.left.and.right"
+            return Image(systemName: "antenna.radiowaves.left.and.right")
         case .permissionDenied:
-            return "hand.raised.fill"
+            return Image(systemName: "hand.raised.fill")
         case .bluetoothOff:
-            return "bluetooth"
+            // A custom symbol from the asset catalog. SF Symbols has no Bluetooth symbol.
+            return Image("bluetooth.slash.fill")
         case .unsupported:
-            return "xmark.circle"
+            return Image(systemName: "xmark.circle")
         case .temporarilyUnavailable, .failed:
-            return "exclamationmark.triangle"
+            return Image(systemName: "exclamationmark.triangle")
         case .disconnected:
-            return "link.badge.plus"
+            return Image(systemName: "link.badge.plus")
         case .connected:
-            return "checkmark.circle"
+            return Image(systemName: "checkmark.circle")
         }
     }
 }
