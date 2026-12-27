@@ -434,48 +434,40 @@ struct ConnectedDeviceView: View {
 struct AdvancedSettingsView: View {
     @ObservedObject var bleModel: AccessoryViewModel
 
-    // Example advanced settings state variables.
-    // @State private var autoReconnect: Bool = true
-    @AppStorage("autoReconnect") private var autoReconnect: Bool = true
-    @AppStorage("rssiMonitoringEnabled") private var rssiMonitoringEnabled:
-        Bool = false
-    @AppStorage("rssiUpdateInterval") private var rssiUpdateInterval: Double =
-        1.0
+    let onResetToDefaults: () -> Void
+
+    @State private var showResetConfirmation = false
+    @AppStorage(TempUnit.storageKey) private var temperatureUnit: TempUnit = .celsius
+    @AppStorage("autoReconnect") private var autoReconnect = true
+    @AppStorage("rssiMonitoringEnabled") private var rssiMonitoringEnabled = false
+    @AppStorage("rssiUpdateInterval") private var rssiUpdateInterval = 1.0
+
+    private var face: String {
+        let faces = SharedOptions.protoActionOptions
+        let number = bleModel.selectedView
+        guard faces.indices.contains(number - 1) else { return number.formatted() }
+        return "\(number.formatted()) · \(faces[number - 1].accessibilityName)"
+    }
 
     var body: some View {
-        Form {
-            // Connection Options Section
-            Section(header: Text("Connection Options")) {
-                Toggle("Auto Reconnect", isOn: $autoReconnect)
+        List {
+            Section("Connection Options") {
+                Toggle("Auto-Reconnect", isOn: $autoReconnect)
                     .onChange(of: autoReconnect) { _, newValue in
                         bleModel.autoReconnectEnabled = newValue
                         contentLogger.debug("Auto reconnect changed to \(newValue, privacy: .public)")
                     }
                 if bleModel.isConnected {
-                    Button("Disconnect Device") {
-                        bleModel.disconnect()
-                    }
-                    .animation(
-                        .easeInOut(duration: 0.3),
-                        value: bleModel.isConnected
-                    )
-                    Button("Reconnect Device") {
-                        bleModel.scanForDevices()
-                    }
-                    .animation(
-                        .easeInOut(duration: 0.3),
-                        value: bleModel.isConnected
-                    )
+                    DisconnectButton(bleModel: bleModel)
                 }
             }
-            // RSSI Monitoring Section
-            Section(
-                header: Text("RSSI Monitoring"),
-                footer: Text(
-                    "Will periodically read the RSSI value of the connected device. This may lead to increased battery drain of your iOS device."
-                )
-            ) {
-                Toggle("Enable RSSI Monitoring", isOn: $rssiMonitoringEnabled)
+            Section {
+                ScanControl(bleModel: bleModel)
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
+            }
+            Section {
+                Toggle("Signal Monitoring", isOn: $rssiMonitoringEnabled)
                     .onChange(of: rssiMonitoringEnabled) { _, newValue in
                         Task { @MainActor in
                             if newValue {
@@ -493,30 +485,38 @@ struct AdvancedSettingsView: View {
                         step: 0.5
                     )
                     .onChange(of: rssiUpdateInterval) { _, newValue in
-                        // If your model supports adjustable intervals for reading RSSI, update it here.
                         contentLogger.debug("RSSI interval changed to \(newValue, privacy: .public)")
                     }
                 }
+            } footer: {
+                Text("Checking the Bluetooth signal more often uses more battery power.")
             }
-            // Debug / Status Information Section
-            Section(header: Text("Debug Info")) {
-                Text("Connection Status: \(bleModel.connectionState.localizedLabel)")
-                Text("Selected View: \(bleModel.selectedView)")
-                Text("Temperature: \(bleModel.temperature)")
-                Text("Signal Strength: \(bleModel.signalStrength)dBm")
+
+            Section("Controller") {
+                LabeledContent("Connection Status", value: bleModel.connectionState.localizedLabel)
+                LabeledContent("Face", value: bleModel.isConnected ? face : "—")
+                LabeledContent("Temperature", value: bleModel.currentTempC.map {
+                    Reading.temperature(celsius: $0, unit: temperatureUnit.unit)
+                } ?? "—")
+                LabeledContent("Signal Strength", value: bleModel.isConnected ? "\(bleModel.signalStrength.formatted()) dBm" : "—")
             }
-            Section(
-                header: Text("Console"),
-                footer: Text(
-                    "Debug logs for your LumiFur Controller will be displayed in this field."
-                )
-            ) {
-                RoundedRectangle(cornerRadius: 25)
-                    .frame(minWidth: 200, minHeight: 200)
-                    .foregroundStyle(Color.clear)
+
+            Section {
+                Button("Reset to Defaults", role: .destructive) { showResetConfirmation = true }
+                    .confirmationDialog(
+                        "Reset all settings to their defaults?",
+                        isPresented: $showResetConfirmation,
+                        titleVisibility: .visible
+                    ) {
+                        Button("Reset to Defaults", role: .destructive, action: onResetToDefaults)
+                        Button("Cancel", role: .cancel) {}
+                    }
+            } footer: {
+                Text("Restores app preferences and the controller configuration to their defaults.")
             }
         }
-        .navigationTitle("Advanced Settings")
+        .readableSettingsList()
+        .navigationTitle("Advanced")
         .navigationBarTitleDisplayMode(.inline)
     }
 }

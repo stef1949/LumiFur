@@ -5,46 +5,26 @@
 //  Created by Stephan Ritchie on 7/4/25.
 //
 
-
 import SwiftUI
 
-// --- OPTIMIZATION 1: Move Enums to Top-Level ---
-// Makes them reusable and cleans up the view's namespace.
 enum MatrixStyle: String, CaseIterable, Identifiable {
     case array, dot, wled
     var id: Self { self }
 }
 
 struct SettingsView: View {
-    // MARK: - State Properties
-
-    // View Models are the primary source of truth for complex state.
     @StateObject private var releaseViewModel: ReleaseViewModel
     @ObservedObject var bleModel: AccessoryViewModel
 
-    // AppStorage for simple, persistent user settings.
-    // Fancy Mode is hidden for now, see AdvancedSettingsPage.
-    // @AppStorage("fancyMode") private var fancyMode = false
-
-    // Local UI state.
     @State private var showOnboarding = false
     @State private var showOTAUpdate = false
 
-    private var selectedUnitsBinding: Binding<TempUnit> {
-        Binding(
-            get: { TempUnit(rawValue: tempUnitRaw) ?? .celsius },
-            set: { tempUnitRaw = $0.rawValue }
-        )
-    }
-    @AppStorage("tempUnit") private var tempUnitRaw: String = TempUnit.celsius.rawValue
+    @AppStorage(TempUnit.storageKey) private var temperatureUnit: TempUnit = .celsius
 
     let isActive: Bool
 
-    // Bindings passed from a parent view.
     @Binding var selectedMatrix: MatrixStyle
 
-    // --- OPTIMIZATION 2: Centralized Initialization ---
-    // The initializer correctly sets up all state and dependencies.
     init(
         bleModel: AccessoryViewModel,
         selectedMatrix: Binding<MatrixStyle>,
@@ -54,7 +34,6 @@ struct SettingsView: View {
         self._selectedMatrix = selectedMatrix
         self.isActive = isActive
 
-        // Services are created once and injected into the ViewModel.
         let appService = GitHubService(owner: "stef1949", repo: "LumiFur")
         let controllerService = GitHubService(owner: "stef1949", repo: "LumiFur_Controller")
 
@@ -70,10 +49,7 @@ struct SettingsView: View {
         let _ = IdleCPUDiagnostics.shared.recordViewBody("SettingsView")
 
         List {
-            ControllerHeroSection(
-                accessoryViewModel: bleModel,
-                tempUnit: selectedUnitsBinding.wrappedValue
-            )
+            ControllerHeroSection(accessoryViewModel: bleModel)
 
             if bleModel.hasInlineFeedback {
                 Section {
@@ -85,75 +61,77 @@ struct SettingsView: View {
             }
 
             if bleModel.isConnected {
-                if isControllerUpdateAvailable {
-                    Section("Controller") {
-                        updateControllerRow
-                            .sheet(isPresented: $showOTAUpdate) {
-                                OTAUpdateView(
-                                    viewModel: bleModel,
-                                    releaseViewModel: releaseViewModel
-                                )
-                                .compatibleSheetPresentation(cornerRadius: 46)
-                            }
+                Section("Controller") {
+                    NavigationLink {
+                        ControllerDetails(bleModel: bleModel)
+                    } label: {
+                        SettingsLabel("About This Controller", systemImage: "info.circle.fill", color: .blue)
+                    }
+                    if isControllerUpdateAvailable {
+                        Button {
+                            showOTAUpdate = true
+                        } label: {
+                            SettingsLabel("Update Controller", systemImage: "arrow.down.circle.fill", color: .green)
+                        }
+                        .tint(.primary)
                     }
                 }
-
-                ConfigSections(
-                    bleModel: bleModel,
-                    selectedUnits: selectedUnitsBinding
-                )
+                ConfigSections(bleModel: bleModel)
+            } else {
+                ControllerLists(bleModel: bleModel)
             }
-
-            DeviceSections(accessoryViewModel: bleModel)
 
             Section {
                 NavigationLink {
-                    AdvancedSettingsPage(
-                        bleModel: bleModel,
-                        // fancyMode: $fancyMode,
-                        onResetToDefaults: resetAdvancedPreferences
-                    )
+                    AdvancedSettingsView(bleModel: bleModel, onResetToDefaults: resetAdvancedPreferences)
                 } label: {
                     SettingsLabel("Advanced", systemImage: "gearshape.fill", color: .gray)
                 }
-            }
-
-            AppIconPickerSection()
-
-            GettingStartedSection {
-                showOnboarding = true
-            }
-
-            ReleaseNotesSection(
-                appReleases: releaseViewModel.appReleases,
-                controllerReleases: releaseViewModel.controllerReleases,
-                isLoadingAppReleases: releaseViewModel.isLoadingAppReleases,
-                isLoadingControllerReleases: releaseViewModel.isLoadingControllerReleases,
-                appReleaseError: releaseViewModel.appReleaseError,
-                controllerReleaseError: releaseViewModel.controllerReleaseError
-            )
-
-            AboutSection(
-                firmwareVersion: bleModel.firmwareVersion,
-                isConnected: bleModel.isConnected
-            )
-        }
-        .listStyle(.insetGrouped)
-        .navigationTitle("Settings")
-        .navigationBarTitleDisplayMode(.large)
-        .toolbar {
-            ToolbarItem(placement: .navigation) {
-                NavigationLink(destination: InfoView()) {
-                    Image(systemName: "info.circle")
+                if bleModel.isConnected {
+                    DisconnectButton(bleModel: bleModel)
                 }
             }
+
+            Section {
+                Picker(selection: $temperatureUnit) {
+                    ForEach(TempUnit.allCases) { unit in
+                        Text(verbatim: unit.shortLabel).tag(unit)
+                    }
+                } label: {
+                    SettingsLabel("Temperature Units", systemImage: Reading.temperatureSymbol, color: .red)
+                }
+                .pickerStyle(.menu)
+                AppIconRow()
+                Button {
+                    showOnboarding = true
+                } label: {
+                    SettingsLabel("Show Introduction", systemImage: "sparkles", color: .pink)
+                }
+                .tint(.primary)
+                releaseNotes
+                NavigationLink {
+                    InfoView()
+                } label: {
+                    SettingsLabel("About LumiFur", systemImage: "info.circle.fill", color: .blue)
+                }
+            } header: {
+                Text("App")
+            } footer: {
+                LabeledContent("App Version", value: AppInfo.versionDisplay)
+                Text("© 2026 Richies 3D Ltd. All Rights Reserved.")
+            }
+        }
+        .readableSettingsList()
+        .navigationTitle("Settings")
+        .navigationBarTitleDisplayMode(.large)
+        .sheet(isPresented: $showOTAUpdate) {
+            OTAUpdateView(viewModel: bleModel, releaseViewModel: releaseViewModel)
         }
         #if targetEnvironment(macCatalyst)
         .sheet(isPresented: $showOnboarding) {
             OnboardingView {
                 showOnboarding = false
             }
-            .frame(minWidth: 680, minHeight: 520)
         }
         #else
         .fullScreenCover(isPresented: $showOnboarding) {
@@ -177,26 +155,31 @@ struct SettingsView: View {
         return installed < latest
     }
 
-    // Looks like a navigation row, but presents the OTA sheet.
-    private var updateControllerRow: some View {
-        Button {
-            showOTAUpdate = true
+    @ViewBuilder
+    private var releaseNotes: some View {
+        NavigationLink {
+            ReleaseNotesView(title: "App Releases", releases: releaseViewModel.appReleases)
         } label: {
-            HStack {
-                SettingsLabel("Update Controller", systemImage: "arrow.down.circle.fill", color: .green)
-                Spacer()
-                if isControllerUpdateAvailable {
-                    Text("Update Available")
-                        .foregroundStyle(.secondary)
-                }
-                Image(systemName: "chevron.forward")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-                    .accessibilityHidden(true)
-            }
-            .contentShape(Rectangle())
+            SettingsLabel("App Release Notes", systemImage: "doc.text.fill", color: .blue)
         }
-        .tint(.primary)
+        .disabled(releaseViewModel.appReleases.isEmpty && !releaseViewModel.isLoadingAppReleases)
+
+        NavigationLink {
+            ReleaseNotesView(title: "Controller Releases", releases: releaseViewModel.controllerReleases)
+        } label: {
+            SettingsLabel("Controller Release Notes", systemImage: "doc.text.fill", color: .green)
+        }
+        .disabled(releaseViewModel.controllerReleases.isEmpty && !releaseViewModel.isLoadingControllerReleases)
+
+        if releaseViewModel.isLoadingAppReleases || releaseViewModel.isLoadingControllerReleases {
+            ProgressView("Loading Release Notes…")
+        }
+        if let error = releaseViewModel.appReleaseError {
+            Text("App releases failed to load: \(error.localizedDescription)")
+        }
+        if let error = releaseViewModel.controllerReleaseError {
+            Text("Controller releases failed to load: \(error.localizedDescription)")
+        }
     }
 
     @MainActor
@@ -216,8 +199,7 @@ struct SettingsView: View {
 
     @MainActor
     private func resetAdvancedPreferences() {
-        // fancyMode = false
-        tempUnitRaw = TempUnit.celsius.rawValue
+        temperatureUnit = .celsius
 
         _ = bleModel.resetConfigurationToDefaults(syncToDevice: bleModel.isConnected)
         _ = bleModel.updateCustomMessage("", syncToDevice: bleModel.isConnected)
@@ -228,7 +210,7 @@ struct SettingsView: View {
 // MARK: - Device List Rows
 
 // Card-styled device row, still used by DeviceListView.
- struct DeviceRowButton: View {
+struct DeviceRowButton: View {
     let leadingIcon: String?
     let title: String
     let rssi: Int?
@@ -244,7 +226,6 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                 }
                 Text(title)
-                    .lineLimit(1)
                 Spacer()
                 if isConnecting {
                     ProgressView()
@@ -258,40 +239,17 @@ struct SettingsView: View {
     }
 }
 
-/// A plain device row in the style of iOS Bluetooth settings.
-private struct SettingsDeviceRow: View {
-    let title: String
-    let rssi: Int?
-    let isConnecting: Bool
-    let isDisabled: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 10) {
-                Text(verbatim: title)
-                    .lineLimit(1)
-                    .foregroundStyle(.primary)
-                Spacer()
-                if isConnecting {
-                    ProgressView()
-                } else if let rssi {
-                    SignalSymbol(rssi: rssi)
-                }
-            }
-            .contentShape(Rectangle())
-        }
-        .disabled(isDisabled)
+extension View {
+    func readableSettingsList() -> some View {
+        listStyle(.insetGrouped)
+            .frame(maxWidth: DesignMetrics.readableWidth)
+            .frame(maxWidth: .infinity)
+            .background(Color(uiColor: .systemGroupedBackground))
     }
 }
 
-// MARK: - Controller Hero
-
-/// A large product image with the controller's name and status, modelled on the AirPods page in iOS Settings.
-/// It's the first row of the list, so it scrolls with the content under the large title.
 private struct ControllerHeroSection: View {
     @ObservedObject var accessoryViewModel: AccessoryViewModel
-    let tempUnit: TempUnit
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -309,13 +267,12 @@ private struct ControllerHeroSection: View {
         Section {
             VStack(spacing: 0) {
                 productImage
-                    .padding(.top, 16)
-                    .padding(.bottom, 8)
+                    .padding(.top, DesignMetrics.spacing)
+                    .padding(.bottom, DesignMetrics.spacing)
 
-                VStack(spacing: 4) {
+                VStack(spacing: DesignMetrics.tightSpacing) {
                     Text(verbatim: controllerName)
                         .font(.title2.weight(.semibold))
-                        .fontDesign(.rounded)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
@@ -324,20 +281,13 @@ private struct ControllerHeroSection: View {
                 }
                 .padding(.horizontal)
 
-                Group {
-                    if isConnected {
-                        chips
-                    } else {
-                        scanButton
-                    }
+                if !isConnected {
+                    ScanControl(bleModel: accessoryViewModel)
+                        .padding(.top, DesignMetrics.spacing)
                 }
-                .padding(.top, 14)
-                .padding(.horizontal)
-                .transition(.opacity)
             }
             .frame(maxWidth: .infinity)
-            .padding(.bottom, 8)
-            .animation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth, value: isConnected)
+            .padding(.bottom, DesignMetrics.spacing)
             .sensoryFeedback(trigger: isConnected) { _, connected in
                 connected ? .success : .impact(weight: .light)
             }
@@ -354,24 +304,6 @@ private struct ControllerHeroSection: View {
             .scaledToFit()
             .frame(maxWidth: 280, maxHeight: 200)
             .saturation(isConnected ? 1 : 0)
-            .opacity(isConnected ? 1 : 0.55)
-            .background {
-                // A halo just past the board's edges. It fades to clear at its own frame,
-                // so the row never clips it into a hard line.
-                EllipticalGradient(
-                    stops: [
-                        .init(color: Color.accentColor.opacity(0.35), location: 0),
-                        .init(color: Color.accentColor.opacity(0.2), location: 0.55),
-                        .init(color: .clear, location: 1)
-                    ],
-                    center: .center,
-                    startRadiusFraction: 0,
-                    endRadiusFraction: 0.5
-                )
-                .frame(width: 380, height: 236)
-                .opacity(isConnected ? 1 : 0)
-                .allowsHitTesting(false)
-            }
             .accessibilityHidden(true)
     }
 
@@ -381,11 +313,11 @@ private struct ControllerHeroSection: View {
         // Stacks rather than a Label, which gets a fixed-width icon column in list rows.
         // At the largest text sizes the symbol moves above the text so the text can wrap.
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 5) {
+            HStack(spacing: DesignMetrics.tightSpacing) {
                 statusSymbol
                 Text(verbatim: status.localizedLabel)
             }
-            VStack(spacing: 2) {
+            VStack(spacing: DesignMetrics.tightSpacing) {
                 statusSymbol
                 Text(verbatim: status.localizedLabel)
                     .multilineTextAlignment(.center)
@@ -404,140 +336,72 @@ private struct ControllerHeroSection: View {
 
     /// The model can be scanning while its last connection state is still shown as disconnected.
     private var status: ConnectionState {
-        switch accessoryViewModel.connectionState {
+        switch accessoryViewModel.dashboardState.statusConnectionState {
         case .disconnected, .unknown: isScanning ? .scanning : .disconnected
         case let state: state
         }
     }
 
-    // MARK: Connected
+}
 
-    private var firmware: String? {
-        let version = accessoryViewModel.deviceInfo?.fw ?? accessoryViewModel.firmwareVersion
-        return version.isEmpty || version == "N/A" ? nil : version
-    }
+struct ScanControl: View {
+    @ObservedObject var bleModel: AccessoryViewModel
+    @Environment(\.openURL) private var openURL
 
-    private var signal: SignalLevel { SignalLevel(rssi: accessoryViewModel.signalStrength) }
-
-    private var temperature: String? {
-        accessoryViewModel.currentTempC.map { Reading.temperature(celsius: $0, unit: tempUnit.unit) }
-    }
-
-    private var chips: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { chipContent }
-            VStack(spacing: 8) { chipContent }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(chipsAccessibilityLabel)
-    }
-
-    @ViewBuilder
-    private var chipContent: some View {
-        if let firmware {
-            HeroChip("v\(firmware)", systemImage: "memorychip")
-        }
-        HeroChip(signal.label, systemImage: SignalLevel.symbolName, variableValue: signal.fraction)
-        if let temperature {
-            HeroChip(temperature, systemImage: Reading.temperatureSymbol)
-        }
-    }
-
-    private var chipsAccessibilityLabel: String {
-        var parts: [String] = []
-        if let firmware { parts.append(String(localized: "Firmware \(firmware)", comment: "Read by VoiceOver. The argument is a version number.")) }
-        parts.append(signal.spokenLabel)
-        if let temperature { parts.append(String(localized: "Temperature \(temperature)", comment: "Read by VoiceOver. The argument is a formatted temperature, such as 24°C.")) }
-        return parts.joined(separator: ", ")
-    }
-
-    // MARK: Disconnected
-
-    // The only tinted primary action in Settings.
-    private var scanButton: some View {
-        Button(action: accessoryViewModel.scanForDevices) {
-            Group {
-                if isScanning {
-                    HStack(spacing: 8) {
-                        ProgressView()
-                        Text("Scanning…")
-                    }
-                } else {
-                    Text("Scan for Controllers")
-                }
+    var body: some View {
+        if bleModel.isScanning || bleModel.connectionState == .scanning {
+            Button(action: bleModel.stopScan) {
+                Text("Stop Scanning").fixedSize(horizontal: false, vertical: true)
             }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .controlSize(.large)
+        } else if case .permissionDenied = bleModel.dashboardState {
+            Button("Open Settings") {
+                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+            }
+            .mainActionStyle()
+        } else if bleModel.isBluetoothReady && !bleModel.connectionState.isInProgress {
+            Button(action: bleModel.scanForDevices) {
+                Text("Scan for Controllers")
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .mainActionStyle()
         }
-        .disabled(isScanning)
-        .mainActionStyle()
     }
 }
 
-/// A small capsule of hero metadata, such as the firmware version or signal strength.
-private struct HeroChip: View {
-    let text: String
-    let systemImage: String
-    var variableValue: Double?
-
-    init(_ text: String, systemImage: String, variableValue: Double? = nil) {
-        self.text = text
-        self.systemImage = systemImage
-        self.variableValue = variableValue
-    }
+struct DisconnectButton: View {
+    @ObservedObject var bleModel: AccessoryViewModel
+    @State private var confirmsDisconnect = false
 
     var body: some View {
-        HStack(spacing: 4) {
-            Image(systemName: systemImage, variableValue: variableValue)
-            Text(verbatim: text)
-        }
-        .font(.caption.weight(.semibold))
-        .fontDesign(.rounded)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .background(Capsule().fill(.quaternary))
-        .fixedSize()
+        Button("Disconnect", role: .destructive) { confirmsDisconnect = true }
+            .confirmationDialog(
+                "Disconnect from \(bleModel.connectedDeviceName ?? ControllerName.fallback)?",
+                isPresented: $confirmsDisconnect,
+                titleVisibility: .visible
+            ) {
+                Button("Disconnect", role: .destructive, action: bleModel.disconnect)
+                Button("Cancel", role: .cancel) {}
+            }
     }
 }
 
-// MARK: - Device Sections
-
-/// Controller details and Disconnect when connected; Bluetooth-style device lists when not.
-private struct DeviceSections: View {
-    @ObservedObject var accessoryViewModel: AccessoryViewModel
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    @State private var showDisconnectConfirmation = false
-
-    private var controllerName: String {
-        accessoryViewModel.connectedDeviceName ?? ControllerName.fallback
-    }
+private struct ControllerDetails: View {
+    @ObservedObject var bleModel: AccessoryViewModel
 
     var body: some View {
-        Group {
-            if accessoryViewModel.isConnected {
-                connectedSections
-            } else {
-                disconnectedSections
-            }
-        }
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: accessoryViewModel.isConnected)
-    }
-
-    // MARK: Connected
-
-    @ViewBuilder
-    private var connectedSections: some View {
-        Section {
-            if let info = accessoryViewModel.deviceInfo {
+        List {
+            if let info = bleModel.deviceInfo {
                 LabeledContent("Model", value: info.model)
                 LabeledContent("Firmware", value: info.fw)
                 LabeledContent("Branch", value: info.branch)
                 LabeledContent("Build", value: info.build)
-                LabeledContent("Compat", value: "\(info.compat)+")
+                LabeledContent("Compatibility", value: "\(info.compat)+")
                 LabeledContent("ID") {
                     Text(verbatim: info.id)
                         .font(.body.monospaced())
-                        .lineLimit(1)
-                        .truncationMode(.middle)
                         .textSelection(.enabled)
                 }
                 .contextMenu {
@@ -551,215 +415,102 @@ private struct DeviceSections: View {
                 HStack(spacing: 10) {
                     ProgressView()
                         .controlSize(.small)
-                    Text("Reading device info…")
+                    Text("Reading controller information…")
                         .foregroundStyle(.secondary)
                 }
             }
-        } header: {
-            Text("About This Controller")
         }
-
-        Section {
-            Button(role: .destructive) {
-                showDisconnectConfirmation = true
-            } label: {
-                Text("Disconnect")
-                    .frame(maxWidth: .infinity)
-            }
-            .accessibilityHint("Disconnect from this controller")
-            .confirmationDialog(
-                "Disconnect from \(controllerName)?",
-                isPresented: $showDisconnectConfirmation,
-                titleVisibility: .visible
-            ) {
-                Button("Disconnect", role: .destructive, action: accessoryViewModel.disconnect)
-                Button("Cancel", role: .cancel) {}
-            }
-        }
+        .readableSettingsList()
+        .navigationTitle("About This Controller")
+        .navigationBarTitleDisplayMode(.inline)
     }
+}
 
-    // MARK: Disconnected
+private struct ControllerLists: View {
+    @ObservedObject var bleModel: AccessoryViewModel
 
-    @ViewBuilder
-    private var disconnectedSections: some View {
-        Section {
-            ForEach(accessoryViewModel.discoveredDevices) { device in
-                SettingsDeviceRow(
-                    title: device.displayName,
-                    rssi: device.rssi,
-                    isConnecting: accessoryViewModel.isConnecting && accessoryViewModel.connectingPeripheral?.id == device.id,
-                    isDisabled: accessoryViewModel.isConnecting,
-                    action: { accessoryViewModel.connect(to: device) }
-                )
-            }
-        } header: {
-            HStack(spacing: 6) {
-                Text("Devices")
-                if accessoryViewModel.isScanning {
-                    ProgressView()
-                        .controlSize(.small)
-                        .accessibilityLabel("Scanning")
-                }
-            }
-        } footer: {
-            Text(devicesFooter)
-        }
-
-        if !accessoryViewModel.previouslyConnectedDevices.isEmpty {
-            Section("Previously Connected") {
-                ForEach(accessoryViewModel.previouslyConnectedDevices) { storedDevice in
-                    SettingsDeviceRow(
-                        title: storedDevice.displayName,
-                        rssi: nil,
-                        isConnecting: accessoryViewModel.isConnecting &&
-                                     accessoryViewModel.connectingPeripheral?.id.uuidString == storedDevice.id,
-                        isDisabled: accessoryViewModel.isConnecting,
-                        action: { accessoryViewModel.connectToStoredPeripheral(storedDevice) }
-                    )
-                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                        Button(role: .destructive) {
-                            withAnimation {
-                                accessoryViewModel.deleteStoredPeripheral(storedDevice)
-                            }
-                        } label: {
-                            Label("Delete", systemImage: "trash")
+    var body: some View {
+        let nearby = Set(bleModel.discoveredDevices.map(\.id.uuidString))
+        let previous = bleModel.previouslyConnectedDevices.filter { !nearby.contains($0.id) }
+        if !nearby.isEmpty {
+            Section("Nearby") {
+                ForEach(bleModel.discoveredDevices) { device in
+                    row(device.displayName, rssi: device.rssi) {
+                        bleModel.connect(to: device)
+                    }
+                    .swipeActions {
+                        if let stored = bleModel.previouslyConnectedDevices.first(where: { $0.id == device.id.uuidString }) {
+                            deleteButton(stored)
                         }
                     }
                 }
             }
         }
-    }
-
-    private var devicesFooter: String {
-        if accessoryViewModel.discoveredDevices.isEmpty && !accessoryViewModel.isScanning {
-            return String(
-                localized: "\(accessoryViewModel.connectionState.localizedLabel). No devices found.",
-                comment: "The argument is the connection status, such as Disconnected."
-            )
-        }
-        return accessoryViewModel.connectionState.localizedLabel
-    }
-}
-
-// MARK: - Subviews as Structs (MAJOR OPTIMIZATION)
-// Each major section of the List is now its own struct. This provides:
-// 1. Stable Identity: SwiftUI knows these are distinct, reusable components.
-// 2. Performance: Only the subviews whose state changes need to be re-evaluated.
-// 3. Simpler Dependencies: Each view declares exactly what data it needs.
-// 4. Faster Compilation: The compiler processes smaller, independent structs.
-
-private struct AboutSection: View {
-    let firmwareVersion: String
-    let isConnected: Bool
-
-    // "N/A" is the view model's marker for no version, so it's only replaced here.
-    private var firmwareText: String {
-        firmwareVersion == "N/A"
-            ? String(localized: "N/A", comment: "Not available. Shown instead of a firmware version.")
-            : firmwareVersion
-    }
-
-    var body: some View {
-        Section {
-            LabeledContent("App Version", value: AppInfo.versionDisplay)
-            LabeledContent("Controller Firmware", value: firmwareText)
-                .opacity(isConnected ? 1 : 0.5)
-        } header: {
-            Text("About")
-        } footer: {
-            Text("© 2026 Richies 3D Ltd. All Rights Reserved.")
-        }
-    }
-}
-
-private struct ReleaseNotesSection: View {
-    let appReleases: [GitHubRelease]
-    let controllerReleases: [GitHubRelease]
-    let isLoadingAppReleases: Bool
-    let isLoadingControllerReleases: Bool
-    let appReleaseError: NetworkError?
-    let controllerReleaseError: NetworkError?
-
-    var body: some View {
-        Section {
-            NavigationLink {
-                ReleaseNotesView(title: "App Releases", releases: appReleases)
-            } label: {
-                SettingsLabel("App Release Notes", systemImage: "doc.text.fill", color: .blue)
-            }
-            .disabled(appReleases.isEmpty && !isLoadingAppReleases)
-
-            NavigationLink {
-                ReleaseNotesView(title: "Controller Releases", releases: controllerReleases)
-            } label: {
-                SettingsLabel("Controller Release Notes", systemImage: "doc.text.fill", color: .green)
-            }
-            .disabled(controllerReleases.isEmpty && !isLoadingControllerReleases)
-
-            if isLoadingAppReleases || isLoadingControllerReleases {
-                HStack(spacing: 10) {
-                    ProgressView()
-                        .controlSize(.small)
-                    Text("Loading Release Notes…")
-                        .foregroundStyle(.secondary)
-                }
-            }
-        } header: {
-            Text("Release Notes")
-        } footer: {
-            if appReleaseError != nil || controllerReleaseError != nil {
-                VStack(alignment: .leading, spacing: 4) {
-                    if let appReleaseError {
-                        Text("App releases failed to load: \(appReleaseError.localizedDescription)")
+        if !previous.isEmpty {
+            Section("Previously Connected") {
+                ForEach(previous) { device in
+                    row(device.displayName) {
+                        bleModel.connectToStoredPeripheral(device)
                     }
-                    if let controllerReleaseError {
-                        Text("Controller releases failed to load: \(controllerReleaseError.localizedDescription)")
-                    }
+                    .swipeActions { deleteButton(device) }
                 }
             }
         }
     }
-}
 
-private struct GettingStartedSection: View {
-    let showOnboarding: () -> Void
-
-    var body: some View {
-        Section("Getting Started") {
-            Button(action: showOnboarding) {
-                SettingsLabel("Replay Onboarding", systemImage: "sparkles", color: .pink)
-            }
-            .tint(.primary)
+    private func deleteButton(_ device: StoredPeripheral) -> some View {
+        Button("Delete", systemImage: "trash", role: .destructive) {
+            bleModel.deleteStoredPeripheral(device)
         }
+    }
+
+    private func row(_ name: String, rssi: Int? = nil, connect: @escaping () -> Void) -> some View {
+        Button(action: connect) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: DesignMetrics.spacing) {
+                    Text(verbatim: name)
+                    Spacer()
+                    if let rssi { SignalSymbol(rssi: rssi) }
+                    Text("Connect").foregroundStyle(.tint)
+                }
+                VStack(alignment: .leading, spacing: DesignMetrics.tightSpacing) {
+                    Text(verbatim: name)
+                    if let rssi { SignalSymbol(rssi: rssi) }
+                    Text("Connect").foregroundStyle(.tint)
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(bleModel.isConnecting || !bleModel.isBluetoothReady)
     }
 }
 
-private struct AppIconPickerSection: View {
+private struct AppIconRow: View {
     @State private var shownIconName: String? = UIApplication.shared.alternateIconName
     @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = 29
 
     var body: some View {
-        Section("App Icon") {
-            NavigationLink {
-                AppIconPickerView { iconName in
-                    shownIconName = iconName
-                }
+        NavigationLink {
+            AppIconPickerView { iconName in
+                shownIconName = iconName
+            }
+        } label: {
+            LabeledContent {
+                Text(displayName(for: shownIconName))
             } label: {
-                LabeledContent {
-                    Text(displayName(for: shownIconName))
-                } label: {
-                    Label {
-                        Text("App Icon")
-                    } icon: {
-                        iconPreview
-                    }
+                Label {
+                    Text("App Icon")
+                } icon: {
+                    iconPreview
                 }
             }
         }
     }
 }
 
-private extension AppIconPickerSection {
+private extension AppIconRow {
     @ViewBuilder
     var iconPreview: some View {
         if let image = UIImage(named: iconAssetName(for: shownIconName)) {
@@ -798,7 +549,6 @@ private func iconAssetName(for iconName: String?) -> String {
 /// Status Indicators and Hardware sections.
 private struct ConfigSections: View {
     @ObservedObject var bleModel: AccessoryViewModel
-    @Binding var selectedUnits: TempUnit
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var autoBrightnessBindingWithAnimation: Binding<Bool> {
@@ -822,23 +572,23 @@ private struct ConfigSections: View {
             }
         )
     }
-    private var disableBleIndicatorBinding: Binding<Bool> {
+    private var indicatorBinding: Binding<Bool> {
         Binding(
-            get: { bleModel.disableBleIndicatorLight },
+            get: { !bleModel.disableBleIndicatorLight },
             set: { newValue in
                 var configuration = bleModel.currentConfiguration()
-                configuration.disableBleIndicatorLight = newValue // byte 6
+                configuration.disableBleIndicatorLight = !newValue // byte 6
                 bleModel.applyUserConfiguration(configuration)
             }
         )
     }
 
-    private var disableBleStatusIconBinding: Binding<Bool> {
+    private var statusIconBinding: Binding<Bool> {
         Binding(
-            get: { bleModel.disableBleStatusIcon },
+            get: { !bleModel.disableBleStatusIcon },
             set: { newValue in
                 var configuration = bleModel.currentConfiguration()
-                configuration.disableBleStatusIcon = newValue // byte 7
+                configuration.disableBleStatusIcon = !newValue // byte 7
                 bleModel.applyUserConfiguration(configuration)
             }
         )
@@ -936,38 +686,15 @@ private struct ConfigSections: View {
             Toggle(isOn: autoBrightnessBindingWithAnimation) {
                 SettingsLabel(.autoBrightness)
             }
-            .disabled(!bleModel.isConnected)
 
             if !bleModel.autoBrightness {
-                Slider(value: brightnessBinding, in: 0...255, step: 15) {
-                    Text("Brightness")
-                } minimumValueLabel: {
-                    Image(systemName: "sun.min")
-                } maximumValueLabel: {
-                    Image(systemName: "sun.max")
-                }
-                .foregroundStyle(.secondary)
-                .disabled(!bleModel.isConnected)
+                brightnessSlider("Brightness", value: brightnessBinding, minimum: 0, step: 15)
             } else {
                 Toggle(isOn: mouthBrightnessOverrideBinding) {
                     SettingsLabel(.mawBrightnessOverride)
                 }
-                .disabled(!bleModel.isConnected)
 
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Auto-Brightness Floor")
-                        .accessibilityHidden(true)
-                    Slider(value: autoBrightnessFloorBinding, in: 15...255, step: 5) {
-                        Text("Auto-Brightness Floor")
-                    } minimumValueLabel: {
-                        Image(systemName: "sun.min")
-                            .foregroundStyle(.secondary)
-                    } maximumValueLabel: {
-                        Image(systemName: "sun.max")
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .disabled(!bleModel.isConnected)
+                brightnessSlider("Auto-Brightness Floor", value: autoBrightnessFloorBinding, minimum: 15, step: 5)
             }
         } header: {
             Text("Display")
@@ -976,17 +703,29 @@ private struct ConfigSections: View {
         }
     }
 
+    private func brightnessSlider(
+        _ title: LocalizedStringKey, value: Binding<Double>, minimum: Double, step: Double
+    ) -> some View {
+        let percent = Text(value.wrappedValue / 255, format: .percent.precision(.fractionLength(0)))
+        return VStack(alignment: .leading, spacing: DesignMetrics.tightSpacing) {
+            LabeledContent { percent.monospacedDigit() } label: { Text(title) }
+                .accessibilityHidden(true)
+            Slider(value: value, in: minimum...255, step: step) { Text(title) }
+                .labelsHidden()
+                .accessibilityValue(percent)
+                .frame(minHeight: 44)
+        }
+    }
+
     private var effectsSection: some View {
         Section("Effects") {
             Toggle(isOn: auroraModeBinding) {
                 SettingsLabel(.auroraMode)
             }
-            .disabled(!bleModel.isConnected)
 
             Toggle(isOn: matrixRainInsteadOfPlasmaBinding) {
                 SettingsLabel("Matrix Rain Instead of Plasma", systemImage: "character.textbox", color: .purple)
             }
-            .disabled(!bleModel.isConnected)
 
             Picker(selection: boopModeBinding) {
                 Text("Default").tag(UInt8(0))
@@ -994,10 +733,9 @@ private struct ConfigSections: View {
                 Text("Advanced Boop 2").tag(UInt8(2))
                 Text("Advanced Boop 4").tag(UInt8(3))
             } label: {
-                SettingsLabel("Boop Behavior", systemImage: "hand.tap.fill", color: .purple)
+                SettingsLabel("Boop Behaviour", systemImage: "hand.tap.fill", color: .purple)
             }
-            .pickerStyle(.menu)
-            .disabled(!bleModel.isConnected)
+            .pickerStyle(.navigationLink)
         }
     }
 
@@ -1006,36 +744,22 @@ private struct ConfigSections: View {
             Toggle(isOn: accelerometerBinding) {
                 SettingsLabel(.accelerometer)
             }
-            .disabled(!bleModel.isConnected)
 
             Toggle(isOn: sleepModeBinding) {
                 SettingsLabel(.sleepMode)
             }
-            .disabled(!bleModel.isConnected)
-
-            Picker(selection: $selectedUnits) {
-                ForEach(TempUnit.allCases) { unit in
-                    Text(unit.shortLabel).tag(unit)
-                }
-            } label: {
-                SettingsLabel("Temperature Units", systemImage: "thermometer.medium", color: .red)
-            }
-            .pickerStyle(.menu)
-            .disabled(!bleModel.isConnected)
         }
     }
 
     private var statusIndicatorsSection: some View {
         Section("Status Indicators") {
-            Toggle(isOn: disableBleIndicatorBinding) {
-                SettingsLabel("Disable BLE Indicator Light", systemImage: "lightbulb.slash.fill", color: .blue)
+            Toggle(isOn: indicatorBinding) {
+                SettingsLabel("Bluetooth Indicator Light", systemImage: "lightbulb.fill", color: .blue)
             }
-            .disabled(!bleModel.isConnected)
 
-            Toggle(isOn: disableBleStatusIconBinding) {
-                SettingsLabel("Hide BLE Status Icon", systemImage: "eye.slash.fill", color: .blue)
+            Toggle(isOn: statusIconBinding) {
+                SettingsLabel("Bluetooth Status Icon", systemImage: "eye.fill", color: .blue)
             }
-            .disabled(!bleModel.isConnected)
         }
     }
 
@@ -1044,58 +768,11 @@ private struct ConfigSections: View {
             Toggle(isOn: waveshareBoostBinding) {
                 SettingsLabel("Waveshare Brightness Boost", systemImage: "sun.max.trianglebadge.exclamationmark", color: .orange)
             }
-            .disabled(!bleModel.isConnected)
         } header: {
             Text("Hardware")
         } footer: {
             Text("Changing brightness boost restarts the controller.")
         }
-    }
-}
-
-// MARK: - Advanced
-
-private struct AdvancedSettingsPage: View {
-    @ObservedObject var bleModel: AccessoryViewModel
-    // @Binding var fancyMode: Bool
-    let onResetToDefaults: () -> Void
-
-    @State private var showResetConfirmation = false
-
-    var body: some View {
-        List {
-            Section {
-                // Fancy Mode is hidden until its visual effect returns. The saved "fancyMode" setting is kept.
-                // Toggle("Fancy Mode", isOn: $fancyMode)
-                NavigationLink("Connection Parameters") {
-                    AdvancedSettingsView(bleModel: bleModel)
-                }
-            }
-
-            Section {
-                Button(role: .destructive) {
-                    showResetConfirmation = true
-                } label: {
-                    Text("Reset to Defaults")
-                        .frame(maxWidth: .infinity)
-                }
-                .confirmationDialog(
-                    "Reset all settings to their defaults?",
-                    isPresented: $showResetConfirmation,
-                    titleVisibility: .visible
-                ) {
-                    Button("Reset to Defaults", role: .destructive) {
-                        onResetToDefaults()
-                    }
-                    Button("Cancel", role: .cancel) {}
-                }
-            } footer: {
-                Text("Restores app preferences and the controller configuration to their defaults.")
-            }
-        }
-        .listStyle(.insetGrouped)
-        .navigationTitle("Advanced")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
