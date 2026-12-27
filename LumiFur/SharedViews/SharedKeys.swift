@@ -14,7 +14,8 @@ import ActivityKit // Needed for ActivityAttributes
 // MARK: - Shared Data Keys (Use these in both App and Widget)
 
 struct SharedDataKeys {
-    static let suiteName = "group.com.richies3d.LumiFur" // <<< MUST MATCH YOUR APP GROUP ID
+    /// The app group in the entitlements of the app and the widget.
+    static let suiteName = "group.com.richies3d.LumiFur3"
     static let widgetKind = "com.richies3d.LumiFur.statuswidget"
     static let controlWidgetKind = "com.richies3d.LumiFur.controlwidget"
     
