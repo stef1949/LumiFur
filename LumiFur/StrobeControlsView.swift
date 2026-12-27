@@ -20,44 +20,51 @@ struct StrobeControlsView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Text("Strobe")
-                    .font(.headline)
-                Spacer()
-                if let onDone {
-                    Button("Done", action: onDone)
-                }
-            }
+        ViewThatFits(in: .vertical) {
+            controls.fixedSize(horizontal: false, vertical: true)
+            ScrollView { controls }
+        }
+        .frame(maxWidth: DesignMetrics.readableWidth)
+    }
+
+    private var controls: some View {
+        VStack(alignment: .leading, spacing: DesignMetrics.spacing) {
+            Text("Strobe")
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
 
             Toggle("Enabled", isOn: enabledBinding)
-
-            ColorPicker("Color", selection: colorBinding, supportsOpacity: false)
+                .frame(minHeight: 44)
+            ColorPicker("Colour", selection: colorBinding, supportsOpacity: false)
+                .frame(minHeight: 44)
                 .disabled(!bleModel.strobeEnabled)
 
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text("Cycle", comment: "Label for the length of one strobe flash cycle, in milliseconds.")
-                    Spacer()
-                    Text("\(bleModel.strobeCycleMs) ms")
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
+            VStack(alignment: .leading, spacing: DesignMetrics.tightSpacing) {
+                let duration = Text("\(bleModel.strobeCycleMs) ms")
+                LabeledContent {
+                    duration.monospacedDigit()
+                } label: {
+                    Text("Cycle", comment: "Length of a strobe flash cycle in milliseconds.")
                 }
-
-                Slider(
-                    value: cycleBinding,
-                    in: 20...2000,
-                    step: 1
-                )
-                .disabled(!bleModel.strobeEnabled)
-
-                Text("Lower = faster flashes. This maps to the controller's cycle speed.")
+                .accessibilityHidden(true)
+                Slider(value: cycleBinding, in: 20...2000, step: 1) { Text("Cycle") }
+                    .labelsHidden()
+                    .accessibilityValue(duration)
+                    .frame(minHeight: 44)
+                    .disabled(!bleModel.strobeEnabled)
+                Text("Shorter cycles make the strobe flash faster.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+
+            if let onDone {
+                Button(action: onDone) {
+                    Text("Done").frame(maxWidth: .infinity)
+                }
+                .mainActionStyle()
+            }
         }
-        .padding(16)
-        .frame(width: 320)
+        .padding(DesignMetrics.groupSpacing)
     }
 
     private var enabledBinding: Binding<Bool> {
