@@ -13,8 +13,8 @@ import SwiftUI
 let onboardingData: [Onboarding] = [
     Onboarding(
         id: "welcome",
-        title: "Welcome to LumiFur",
-        headline: "Control expressive face modes, lighting, and live controller status from one place.",
+        title: LocalizedStringResource("Welcome to LumiFur", comment: "Onboarding title. At most 2 lines."),
+        headline: LocalizedStringResource("Control expressive face modes, lighting, and live controller status from one place.", comment: "Onboarding text. At most 3 lines."),
         systemImage: "sparkles",
         previewImage: "mps3",
         highlights: [
@@ -30,8 +30,8 @@ let onboardingData: [Onboarding] = [
     ),
     Onboarding(
         id: "connect",
-        title: "Connect your controller",
-        headline: "Use Bluetooth scanning to find a nearby LumiFur controller and reconnect to saved devices faster.",
+        title: LocalizedStringResource("Connect your controller", comment: "Onboarding title. At most 2 lines."),
+        headline: LocalizedStringResource("Use Bluetooth scanning to find a nearby LumiFur controller and reconnect to saved devices faster.", comment: "Onboarding text. At most 3 lines."),
         systemImage: "antenna.radiowaves.left.and.right",
         previewImage: "LumiFur_Controller_AK",
         highlights: [
@@ -47,8 +47,8 @@ let onboardingData: [Onboarding] = [
     ),
     Onboarding(
         id: "customize",
-        title: "Tune the experience",
-        headline: "Adjust brightness, temperature units, sleep behavior, motion effects, and custom messages as your setup changes.",
+        title: LocalizedStringResource("Tune the experience", comment: "Onboarding title. At most 2 lines."),
+        headline: LocalizedStringResource("Adjust brightness, temperature units, sleep behavior, motion effects, and custom messages as your setup changes.", comment: "Onboarding text. At most 3 lines."),
         systemImage: "slider.horizontal.3",
         previewImage: "Mockup_fullres",
         //systemImage: "slider.horizontal.3",
@@ -65,8 +65,8 @@ let onboardingData: [Onboarding] = [
     ),
     Onboarding(
         id: "updates",
-        title: "Stay current",
-        headline: "Review app and controller release notes, then update compatible controller firmware from the Settings tab.",
+        title: LocalizedStringResource("Stay current", comment: "Onboarding title. At most 2 lines."),
+        headline: LocalizedStringResource("Review app and controller release notes, then update compatible controller firmware from the Settings tab.", comment: "Onboarding text. At most 3 lines."),
         //image: "ESP32-S3",
         systemImage: "arrow.up.circle",
         previewImage: "ESP32-S3",

@@ -10,8 +10,8 @@ import SwiftUI
 
 struct Onboarding: Identifiable {
     let id: String
-    let title: String
-    let headline: String
+    let title: LocalizedStringResource
+    let headline: LocalizedStringResource
     //let image: String
     let systemImage: String
     let previewImage: String
