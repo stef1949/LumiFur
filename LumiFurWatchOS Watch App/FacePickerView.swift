@@ -18,7 +18,7 @@ struct FacePickerView: View {
                     let view = index + 1
                     FaceTile(
                         action: action,
-                        view: view,
+                        number: view,
                         isSelected: model.selectedView == view
                     ) {
                         model.selectView(view)
@@ -31,7 +31,7 @@ struct FacePickerView: View {
             if !model.controllerState.isConnected {
                 ContentUnavailableView(
                     "Controller Disconnected",
-                    systemImage: "antenna.radiowaves.left.and.right.slash",
+                    systemImage: ConnectionState.disconnected.symbolName,
                     description: Text("Connect from the LumiFur dashboard to change faces.")
                 )
                 .padding(.top, 12)
@@ -59,53 +59,6 @@ struct FacePickerView: View {
             case .right:
                 model.moveSelectedView(by: -1)
             }
-        }
-    }
-}
-
-private struct FaceTile: View {
-    let action: SharedOptions.ProtoAction
-    let view: Int
-    let isSelected: Bool
-    let select: () -> Void
-
-    var body: some View {
-        Button(action: select) {
-            ZStack(alignment: .topTrailing) {
-                face
-                    .frame(maxWidth: .infinity, minHeight: 58)
-
-                if isSelected {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.caption)
-                        .foregroundStyle(.white)
-                        .padding(5)
-                }
-            }
-            .background(
-                isSelected ? Color.accentColor : Color.secondary.opacity(0.18),
-                in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-            )
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Face \(view), \(action.accessibilityName)")
-        .accessibilityValue(isSelected ? "Selected" : "Not selected")
-        .accessibilityHint("Selects this face on the LumiFur controller")
-    }
-
-    @ViewBuilder
-    private var face: some View {
-        switch action {
-        case .emoji(let value):
-            Text(verbatim: value)
-                .font(.system(size: value.count > 3 ? 15 : 28, weight: .semibold, design: .rounded))
-                .minimumScaleFactor(0.5)
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
-                .padding(6)
-        case .symbol(let name):
-            Image(systemName: name)
-                .font(.system(size: 26, weight: .semibold))
         }
     }
 }

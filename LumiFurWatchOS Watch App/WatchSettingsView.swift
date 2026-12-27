@@ -7,16 +7,16 @@ struct WatchSettingsView: View {
     var body: some View {
         List {
             Section("Controller") {
-                Toggle("Auto Brightness", isOn: autoBrightness)
+                Toggle(ControllerSetting.autoBrightness.title, isOn: autoBrightness)
                 
-                Toggle("Max Maw Brightness", isOn: mouthBrightnessOverride)
+                Toggle(ControllerSetting.mawBrightnessOverride.title, isOn: mouthBrightnessOverride)
                     .disabled(!model.configuration.autoBrightness)
 
-                Toggle("Accelerometer", isOn: accelerometer)
+                Toggle(ControllerSetting.accelerometer.title, isOn: accelerometer)
 
-                Toggle("Sleep Mode", isOn: sleepMode)
+                Toggle(ControllerSetting.sleepMode.title, isOn: sleepMode)
 
-                Toggle("Aurora Mode", isOn: auroraMode)
+                Toggle(ControllerSetting.auroraMode.title, isOn: auroraMode)
             }
             .disabled(!model.canControlController)
 

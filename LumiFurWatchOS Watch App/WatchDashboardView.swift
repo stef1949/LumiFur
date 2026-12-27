@@ -1,118 +1,167 @@
 import SwiftUI
 
+/// Keeps the text of every row on the same line.
+private let rowIconWidth: CGFloat = 32
+
+/// The controller and its face at a glance, then the one action that makes sense now.
 struct WatchDashboardView: View {
     @EnvironmentObject private var model: WatchConnectivityManager
+    @State private var showsDisconnectConfirmation = false
 
     var body: some View {
         List {
-            Section {
-                SessionSummaryRow()
-                ControllerSummaryRow()
+            // The iPhone only matters when it can't be reached.
+            if !model.sessionStatus.isReachable {
+                PhoneProblemRow()
             }
 
-            Section {
-                controllerAction
+            NavigationLink(value: WatchDestination.status) {
+                ControllerStatusRow()
             }
 
-            Section("Explore") {
-                ForEach(WatchDestination.allCases) { destination in
-                    NavigationLink(value: destination) {
-                        Label {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(destination.title)
-                                Text(destination.subtitle)
-                                    .font(.caption2)
-                                    .foregroundStyle(.secondary)
-                            }
-                        } icon: {
-                            Image(systemName: destination.systemImage)
-                                .foregroundStyle(.tint)
-                        }
-                    }
+            if model.controllerState.isConnected {
+                NavigationLink(value: WatchDestination.faces) {
+                    CurrentFaceRow(selectedView: model.selectedView)
+                }
+            } else {
+                connectAction
+            }
+
+            NavigationLink(value: WatchDestination.settings) {
+                HStack(spacing: 10) {
+                    Image(systemName: WatchDestination.settings.systemImage)
+                        .font(.title3)
+                        .frame(width: rowIconWidth)
+                        .accessibilityHidden(true)
+                    Text(verbatim: WatchDestination.settings.title)
+                        .font(.headline)
                 }
             }
+
+            if model.controllerState.isConnected {
+                disconnectAction
+            }
         }
-        .navigationTitle("LumiFur")
+        .navigationTitle("Dashboard")
         .task {
             model.refresh()
         }
     }
 
     @ViewBuilder
-    private var controllerAction: some View {
+    private var connectAction: some View {
         if model.controllerState.isInProgress {
-            HStack {
-                ProgressView()
-                Text(verbatim: model.controllerState.localizedLabel)
-            }
-        } else if model.controllerState.isConnected {
-            Button(role: .destructive) {
-                model.disconnectController()
-            } label: {
-                Label("Disconnect Controller", systemImage: "bolt.slash.fill")
-            }
-            .disabled(!model.sessionStatus.isReachable || model.isCommandInFlight)
+            ProgressView()
+                .frame(maxWidth: .infinity)
+                .listRowBackground(Color.clear)
+                .accessibilityLabel(Text(verbatim: model.controllerState.localizedLabel))
         } else {
             Button {
                 model.connectController()
             } label: {
-                Label("Connect Controller", systemImage: "bolt.horizontal.circle.fill")
+                Text("Connect")
+                    .frame(maxWidth: .infinity)
             }
+            .listItemTint(.fixed(.appAccent))
             .disabled(!model.canRequestConnection)
+        }
+    }
+
+    private var disconnectAction: some View {
+        Button("Disconnect", role: .destructive) {
+            showsDisconnectConfirmation = true
+        }
+        .disabled(!model.sessionStatus.isReachable || model.isCommandInFlight)
+        .confirmationDialog(
+            "Disconnect from \(model.controllerName ?? ControllerName.fallback)?",
+            isPresented: $showsDisconnectConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Disconnect", role: .destructive, action: model.disconnectController)
+            Button("Cancel", role: .cancel) {}
         }
     }
 }
 
-private struct SessionSummaryRow: View {
+private struct PhoneProblemRow: View {
     @EnvironmentObject private var model: WatchConnectivityManager
 
     var body: some View {
-        HStack(spacing: 10) {
+        Label {
+            Text(verbatim: model.sessionStatus.title)
+        } icon: {
             Image(systemName: model.sessionStatus.systemImage)
                 .foregroundStyle(model.sessionStatus.tint)
                 .symbolEffect(.rotate, isActive: model.sessionStatus == .activating)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(model.sessionStatus.title)
-                    .font(.headline)
-                if let companionDeviceName = model.companionDeviceName {
-                    Text(verbatim: companionDeviceName)
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
-            }
         }
+        .font(.footnote)
         .accessibilityElement(children: .combine)
     }
 }
 
-private struct ControllerSummaryRow: View {
+private struct ControllerStatusRow: View {
     @EnvironmentObject private var model: WatchConnectivityManager
+
+    private var detail: String {
+        let status = model.controllerState.localizedLabel
+        guard model.controllerState.isConnected, let celsius = model.temperatureC else { return status }
+        return Reading.temperature(celsius: celsius)
+    }
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: model.controllerState.symbolName)
-                .foregroundStyle(model.controllerState.color)
+            ConnectionStatusSymbol(state: model.controllerState)
+                .font(.title3)
+                .frame(width: rowIconWidth)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: model.controllerName ?? String(localized: "LumiFur Controller", comment: "The product name, shown when the controller has no name of its own."))
+                Text(verbatim: model.controllerName ?? detail)
                     .font(.headline)
-                Text(verbatim: model.controllerState.localizedLabel)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                if model.controllerName != nil {
+                    Text(verbatim: detail)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: [
+            model.controllerName ?? ControllerName.fallback,
+            model.controllerState.localizedLabel,
+            model.controllerState.isConnected ? detail : nil
+        ].compactMap(\.self).joined(separator: ", ")))
+    }
+}
+
+private struct CurrentFaceRow: View {
+    let selectedView: Int
+
+    private var face: SharedOptions.ProtoAction? {
+        let faces = SharedOptions.protoActionOptions
+        return faces.indices.contains(selectedView - 1) ? faces[selectedView - 1] : nil
+    }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            if let face {
+                FaceArtwork(action: face, size: 24)
+                    .frame(width: rowIconWidth)
+                    .accessibilityHidden(true)
+            } else {
+                Image(systemName: WatchDestination.faces.systemImage)
+                    .frame(width: rowIconWidth)
             }
 
-            Spacer(minLength: 4)
-
-            if let temperatureC = model.temperatureC {
-                Text(temperatureC, format: .number.precision(.fractionLength(1)))
-                    .font(.title3.monospacedDigit())
-                    .overlay(alignment: .topTrailing) {
-                        Text("°C")
-                            .font(.caption2)
-                            .offset(x: 12)
-                    }
-                    .padding(.trailing, 10)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: WatchDestination.faces.title)
+                    .font(.headline)
+                if let face {
+                    Text(verbatim: face.accessibilityName)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
             }
         }
         .accessibilityElement(children: .combine)

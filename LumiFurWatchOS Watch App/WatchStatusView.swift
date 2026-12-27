@@ -76,10 +76,9 @@ struct WatchStatusView: View {
 
     private var controllerStatus: some View {
         HStack(spacing: 8) {
-            Image(systemName: model.controllerState.symbolName)
-                .foregroundStyle(model.controllerState.color)
+            ConnectionStatusSymbol(state: model.controllerState)
             VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: model.controllerName ?? String(localized: "LumiFur Controller", comment: "The product name, shown when the controller has no name of its own."))
+                Text(verbatim: model.controllerName ?? ControllerName.fallback)
                     .font(.headline)
                 Text(verbatim: model.controllerState.localizedLabel)
                     .font(.caption2)

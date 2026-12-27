@@ -25,6 +25,7 @@ struct ContentView: View {
                     }
                 }
         }
+        .tint(.appAccent)
         .alert(
             "Unable to Complete Action",
             isPresented: Binding(
