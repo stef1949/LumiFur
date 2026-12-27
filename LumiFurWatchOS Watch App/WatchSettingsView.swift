@@ -69,6 +69,7 @@ struct WatchSettingsView: View {
                     .accessibilityHidden(true)
             }
         }
+        .tint(.green) // Switches are green on every platform.
         .padding(.vertical, DesignMetrics.tightSpacing)
         .frame(minHeight: 44)
     }

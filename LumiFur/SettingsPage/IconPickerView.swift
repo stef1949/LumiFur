@@ -25,8 +25,8 @@ struct AppIcon: Identifiable, Equatable {
 // MARK: - Available icons
 
 let appIcons: [AppIcon] = [
-    AppIcon(iconName: nil,            assetName: "LumFur2026Logo-iOS-Default-1024x1024@1x.png",       displayName: LocalizedStringResource("Default", comment: "The default app icon, or the default boop behaviour.")),
-    AppIcon(iconName: "bluegreen",    assetName: "bluegreen",     displayName: LocalizedStringResource("Blue Green", comment: "Name of an app icon.")),
+    AppIcon(iconName: nil,            assetName: "AppIcon60x60",  displayName: LocalizedStringResource("Default", comment: "The default app icon, or the default boop behaviour.")),
+    AppIcon(iconName: "bluegreen",    assetName: "blueorange",    displayName: LocalizedStringResource("Blue Green", comment: "Name of an app icon.")),
     AppIcon(iconName: "glassrainbow", assetName: "glassrainbow",  displayName: LocalizedStringResource("Glass Rainbow", comment: "Name of an app icon.")),
     AppIcon(iconName: "lilaclight",   assetName: "lilaclight",    displayName: LocalizedStringResource("Lilac Light", comment: "Name of an app icon.")),
     AppIcon(iconName: "monochrome",   assetName: "monochrome",    displayName: LocalizedStringResource("Monochrome", comment: "Name of an app icon.")),

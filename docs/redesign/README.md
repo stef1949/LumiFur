@@ -106,28 +106,21 @@ Mac and iPad share these menus. Items are disabled when they don't apply, never 
 
 ## Screens
 
-### Built
-
 - **Dashboard, connected.** A status card at the top has the name, status, temperature, light and signal. It opens to show the temperature chart. It replaces the unlabelled toolbar cluster and the floating chart. The heading above the grid names the face that is showing.
 - **Dashboard, not connected.** Says what's wrong, has one large action, and lists nearby and previously connected controllers. Tapping one connects to it. Before, that list was only in Settings.
 - **Quick Controls.** System toggles instead of gradient pills, and the custom message in the same place with separate Send and Clear. Before, tapping an active message erased it.
 - **Watch dashboard.** The controller, the current face and Settings fit on the first screen. The iPhone row only appears when the iPhone can't be reached. Disconnect is last and asks first.
-
-### Being built
-
-| Screen | Change |
-|---|---|
-| Settings | Remove status that is shown twice. Keep rows at a readable width on iPad and Mac. Keep Temperature Units available without a controller. |
-| Advanced | The same words as elsewhere. Disconnect asks first. "Reconnect Device" is gone: it really scanned, and Scan is on the first Settings screen. |
-| Firmware update | One clear flow from review to finish. Show failed and cancelled updates. Add Done. No change to the update logic. |
-| Icon picker | Shared selection style. |
-| Onboarding | Follow light and dark mode. No Back on the first page. Margins around the button. Text that can grow. |
-| What's New | The same main button and a standard way to close. |
-| About | System rows with larger targets. Consistent English spelling. |
-| Watch status and faces | Shared chart style and temperature format. |
-| Widgets | Shared status, signal and face names. No Wi-Fi symbols. Remove decoration that competes with the data. |
-| Live Activity | Shared status. Remove symbols and chips that don't show a real state. |
-| Strobe settings | Adapt its width and use the shared control styles. |
+- **Settings.** Controller, its settings, then the app's own. Status is shown once. Lists keep a readable width in wide windows but scroll anywhere. Temperature Units works without a controller. Firmware Update is always listed while connected.
+- **Advanced.** The same words as elsewhere. "Reconnect Device" is gone: it really scanned, and Scan and Disconnect are one level up.
+- **Firmware update.** One screen with one next step: check, download, install, finish. Failed and cancelled updates say what to do. An error from the controller replaces "Upload complete". Cancelling asks first.
+- **App icon.** The same selection style as the faces.
+- **Onboarding.** Native pages in light and dark mode, with Back from the second page and text that can grow. It has its own page dot colours, because the system's current dot can't be seen in light mode.
+- **What's New and release notes.** One view for all notes, with loading, error and retry. The same main button and a standard Close.
+- **About.** System rows for version, privacy, credits and links. The marketing paragraph and feature list are gone.
+- **Watch status, faces and settings.** The shared chart style, temperature unit and selection style. Switches are green, as on iPhone.
+- **Widgets.** Status, face, temperature and signal in the shared style, and one Next Face button. The gallery shows an example with a connected controller.
+- **Live Activity.** Status, face and temperature. The Dynamic Island adapts to the limited width on iOS 27.
+- **Strobe settings.** Adapts to its width and uses the shared controls.
 
 ## Decisions
 
@@ -143,9 +136,9 @@ Bluetooth behaviour and commands (apart from the decision above), firmware updat
 
 ## Looking at the screens
 
-Debug builds have a demo state that opens no Bluetooth or Watch connection. Start the app with `-LumiFurDemo connected`, or `disconnected`, `scanning`, `connecting`, `failed`, `bluetoothOff` or `permissionDenied`. Add `-LumiFurDemoTab Settings` to start on another tab. It is not compiled into release builds.
+Debug builds have a demo state that opens no Bluetooth or Watch connection. Start the app with `-LumiFurDemo connected`, or `disconnected`, `scanning`, `connecting`, `failed`, `bluetoothOff` or `permissionDenied`. Add `-LumiFurDemoTab Settings` to start on another tab, and `-LumiFurDemoUpdate uploading` (or `completed`, `failed`, `aborted`, `open`) to show Firmware Update. It is not compiled into release builds.
 
-Screenshots are in [`before/`](before) and [`example/`](example).
+Screenshots are in [`before/`](before) and [`after/`](after).
 
 ## Apple guidance used
 
