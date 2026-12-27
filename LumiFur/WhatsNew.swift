@@ -14,6 +14,18 @@ struct WhatsNew: View {
     let releaseError: NetworkError?
     let onRetry: (() -> Void)?
 
+    init(
+        appReleases: [GitHubRelease],
+        isLoadingReleases: Bool = false,
+        releaseError: NetworkError? = nil,
+        onRetry: (() -> Void)? = nil
+    ) {
+        self.appReleases = appReleases
+        self.isLoadingReleases = isLoadingReleases
+        self.releaseError = releaseError
+        self.onRetry = onRetry
+    }
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
@@ -90,19 +102,5 @@ struct WhatsNew: View {
             )
             .fixedSize(horizontal: false, vertical: true)
         }
-    }
-}
-
-extension WhatsNew {
-    init(
-        appReleases: [GitHubRelease],
-        isLoadingReleases: Bool = false,
-        releaseError: NetworkError? = nil,
-        onRetry: (() -> Void)? = nil
-    ) {
-        self.appReleases = appReleases
-        self.isLoadingReleases = isLoadingReleases
-        self.releaseError = releaseError
-        self.onRetry = onRetry
     }
 }
