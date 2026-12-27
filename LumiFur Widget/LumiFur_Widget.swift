@@ -9,13 +9,12 @@
 
 import WidgetKit
 import SwiftUI
-import Intents
 import Charts
 
 // MARK: - Timeline Provider
 struct Provider: TimelineProvider {
     func placeholder(in context: Context) -> LumiFurEntry {
-        LumiFurEntry.placeholder
+        LumiFurEntry(snapshot: .placeholder)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (LumiFurEntry) -> Void) {
@@ -28,523 +27,223 @@ struct Provider: TimelineProvider {
         let timeline = Timeline(entries: [entry], policy: .after(nextDate))
         completion(timeline)
     }
-    
+
     private func makeEntry() -> LumiFurEntry {
-        let snapshot = WidgetSnapshotStore().loadSnapshot() ?? .placeholder
-
-        return LumiFurEntry(
-            date: Date(),
-            connectionStatus: snapshot.connectionStatus,
-            controllerName: snapshot.controllerName,
-            // Format the number here so it follows the widget's locale. The stored text is
-            // only a fallback for when there are no readings.
-            temperature: snapshot.temperatureHistory.last.map { TemperatureData.celsiusText($0.temperature) }
-                ?? snapshot.temperatureText,
-            signalStrength: snapshot.signalStrength,
-            selectedView: snapshot.selectedView,
-            isConnected: snapshot.isConnected,
-            temperatureHistory: snapshot.temperatureHistory
-        )
+        LumiFurEntry(snapshot: WidgetSnapshotStore().loadSnapshot() ?? .placeholder)
     }
 }
 
-// MARK: - Timeline Entry
 struct LumiFurEntry: TimelineEntry {
-    let date: Date // Required
-    let connectionStatus: String
-    let controllerName: String?
+    let date = Date()
+    let snapshot: WidgetSnapshot
+}
+
+/// Both the timeline and the Live Activity use one-based face numbers.
+struct VisorSummary {
+    let name: String
+    let status: ConnectionState
+    let face: SharedOptions.ProtoAction?
     let temperature: String
-    let signalStrength: Int
-    let selectedView: Int
-    let isConnected: Bool
-    let temperatureHistory: [TemperatureData]
+    let compactTemperature: String
 
-    /// `connectionStatus` holds a stored raw value. This is the text to show for it.
-    var connectionLabel: String {
-        ConnectionState.localizedLabel(forRawStatus: connectionStatus)
+    init(name: String?, connected: Bool, rawStatus: String, selectedView: Int,
+         celsius: Double?, unit: TempUnit?, fallback: String) {
+        self.name = name ?? ControllerName.fallback
+        let state = ConnectionState(rawValue: rawStatus) ?? .unknown
+        status = connected ? .connected : (state == .connected ? .disconnected : state)
+        let faces = SharedOptions.protoActionOptions
+        face = connected && (1...faces.count).contains(selectedView) ? faces[selectedView - 1] : nil
+        temperature = celsius.map {
+            Reading.temperature(celsius: $0, unit: (unit ?? .celsius).unit)
+        } ?? fallback
+        // The narrow Island has room for whole degrees without a unit letter.
+        let degrees = temperature.prefix { $0 != "°" }.trimmingCharacters(in: .whitespaces)
+        compactTemperature = temperature.contains("°") ? degrees + "°" : temperature
     }
-    
-    // Placeholder data for previews and initial loading
-    static var placeholder: LumiFurEntry {
-        // Improved placeholder history for better chart preview
-        let placeholderHistory: [TemperatureData] = (0..<20).map { index in
-            let timeInterval = TimeInterval(-index * 300) // Points every 5 mins going back
-            let timestamp = Date().addingTimeInterval(timeInterval)
-            // Simulate some temperature variation
-            let temperature = 20.0 + sin(Double(index) * 0.5) * 3.0 + Double.random(in: -0.5...0.5)
-            return TemperatureData(timestamp: timestamp, temperature: temperature) // <-- Use TemperatureData init
-                    }.reversed()
-        
-        return LumiFurEntry(date: Date(), connectionStatus: ConnectionState.connecting.rawValue, controllerName: String(localized: "LumiFur Device", comment: "Sample controller name, shown while the widget loads."), temperature: "---°C", signalStrength: -75, selectedView: 1, isConnected: false, temperatureHistory: placeholderHistory)
+
+    var statusLabel: some View {
+        HStack(spacing: DesignMetrics.tightSpacing) {
+            ConnectionStatusSymbol(state: status)
+            Text(verbatim: status.localizedLabel)
+        }
+        .accessibilityAddTraits(.isHeader)
     }
-    // Sample data for snapshots (Unchanged)
-    static var sample: LumiFurEntry {
-        LumiFurEntry(date: Date(), connectionStatus: ConnectionState.connected.rawValue, controllerName: "LF-052618", temperature: TemperatureData.celsiusText(24.5), signalStrength: -60, selectedView: 3, isConnected: true, temperatureHistory: [
-            .init(timestamp: Date().addingTimeInterval(-7200), temperature: 18.0),
-                        .init(timestamp: Date().addingTimeInterval(-5400), temperature: 19.5),
-                        .init(timestamp: Date().addingTimeInterval(-3600), temperature: 22.0),
-                        .init(timestamp: Date().addingTimeInterval(-1800), temperature: 24.0),
-                        .init(timestamp: Date().addingTimeInterval(-600), temperature: 25.5),
-                        .init(timestamp: Date(), temperature: 24.5)
-                    ])
-    }
-}
 
-
-
-// MARK: - Widget View
-struct LumiFur_WidgetEntryView : View {
-    var entry: Provider.Entry
-    @Environment(\.widgetFamily) var family // To adapt layout based on size
-    
-    var body: some View {
-        // Use a switch to provide different layouts for different sizes
-        switch family {
-        case .systemSmall:
-            SmallWidgetView(entry: entry)
-        case .systemMedium:
-            MediumWidgetView(entry: entry)
-        case .systemLarge:
-            LargeWidgetView(entry: entry)
-            //case .systemExtraLarge:
-            //  ExtraLargeWidgetView(entry: entry)
-        default:
-            // Default or fallback view (medium)
-            MediumWidgetView(entry: entry)
+    @MainActor @ViewBuilder
+    func currentFace(size: CGFloat) -> some View {
+        if let face {
+            HStack(spacing: DesignMetrics.tightSpacing) {
+                FaceArtwork(action: face, size: size)
+                    .accessibilityHidden(true)
+                Text(verbatim: face.accessibilityName)
+            }
+            .widgetAccentable()
         }
     }
-}
 
-// MARK: - Specific Size Views (Examples)
-
-struct SmallWidgetView: View {
-    var entry: LumiFurEntry
-    
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Label {
-                Text(verbatim: entry.connectionLabel)
-                    .font(.caption)
-                    .foregroundColor(entry.isConnected ? .primary : .gray)
-            } icon: {
-                Image(entry.isConnected ? "bluetooth.fill" : "bluetooth.slash.fill")
-                    .foregroundColor(entry.isConnected ? .blue : .gray)
-                    .frame(width:10)
-            }
-            
-            Text(verbatim: entry.controllerName ?? String(localized: "No Controller", comment: "Small widget: no controller is connected. One short line."))
-                .font(.footnote)
-                .lineLimit(1)
-                .foregroundColor(entry.isConnected ? .primary : .secondary)
-            
-            Spacer()
-            
-            Label {
-                Text(entry.temperature)
-            } icon: {
-                Image(systemName: "thermometer")
-                    .symbolRenderingMode(.hierarchical)
-                    .frame(width:10)
-            }
-
-            Label {
-                // Without room for the whole text, show the number alone instead of cutting it off.
-                ViewThatFits(in: .horizontal) {
-                    Text("View: \(entry.selectedView)")
-                    Text(verbatim: entry.selectedView.formatted())
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text("View: \(entry.selectedView)"))
-            } icon: {
-                Image(systemName: "display")
-                    .frame(width:10)
-            }
-            
-            Spacer()
-            
-            Label {
-                Text("\(entry.signalStrength) dBm")
-                    .foregroundColor(signalStrengthColor(rssi: entry.signalStrength))
-                    .font(.caption)
-            } icon: {
-                Image(systemName: signalStrengthIcon(rssi: entry.signalStrength))
-                    .foregroundColor(signalStrengthColor(rssi: entry.signalStrength))
-                    .imageScale(.small)
-                    .frame(width:10)
-            }
+    @MainActor var temperatureLabel: some View {
+        Label {
+            Text(verbatim: temperature).monospacedDigit()
+        } icon: {
+            Image(systemName: Reading.temperatureSymbol)
         }
-        .padding(10)
-        .containerBackground(for: .widget) { Color(UIColor.systemBackground) }
-        //.border(Color.gray.opacity(0.2), width: 1)
+        .widgetAccentable()
+        .accessibilityLabel(Text("Temperature \(temperature)", comment: "VoiceOver reading in the chosen unit."))
     }
 }
 
-struct MediumWidgetView: View {
-    var entry: LumiFurEntry
-    
+private struct StatusWidgetView: View {
+    let snapshot: WidgetSnapshot
+    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetRenderingMode) private var renderingMode
+
     var body: some View {
-        HStack(spacing: 15) {
-            // Left Column (Status)
-            VStack(alignment: .leading, spacing: 4) {
-                Label {
-                    Text(verbatim: entry.connectionLabel)
-                        .font(.headline)
-                        .foregroundColor(entry.isConnected ? .primary : .secondary)
-                        .offset(x: -6)
-                } icon: {
-                    Image(systemName: entry.isConnected ? "link.circle.fill" : "link.circle")
-                        .symbolRenderingMode(.hierarchical)
-                        .foregroundColor(entry.isConnected ? .green : .gray)
-                        .imageScale(.large)
+        let summary = VisorSummary(
+            name: snapshot.controllerName, connected: snapshot.isConnected,
+            rawStatus: snapshot.connectionStatus, selectedView: snapshot.selectedView,
+            celsius: snapshot.temperatureHistory.last?.temperature,
+            unit: snapshot.temperatureUnit, fallback: snapshot.temperatureText
+        )
+        Group {
+            if !snapshot.isConnected {
+                VStack(spacing: DesignMetrics.spacing) {
+                    ConnectionStatusSymbol(state: summary.status).font(.largeTitle)
+                    Text(verbatim: summary.status.localizedLabel).font(.headline)
+                    Text(verbatim: summary.name).font(.caption).foregroundStyle(.secondary)
                 }
-                
-                Text(verbatim: entry.controllerName ?? String(localized: "No Controller Connected", comment: "Widget: shown instead of the controller's name. One line."))
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-                    .lineLimit(1)
-                
-                Spacer()
-                
-                HStack {
-                    VStack(alignment: .leading) {
-                        Label(entry.temperature, systemImage: "thermometer")
-                        Label("\(entry.selectedView)", systemImage: "display")
-                    }
-                    .font(.footnote)
-                    .frame(width: 70)
-                    //.border(.gray)
-                    
-                    VStack {
-                        Spacer()
-                        Image(systemName: signalStrengthIcon(rssi: entry.signalStrength))
-                            .foregroundColor(signalStrengthColor(rssi: entry.signalStrength))
-                            .scaleEffect(1.5)
-                        
-                        Text("\(entry.signalStrength) dBm")
-                            .foregroundColor(signalStrengthColor(rssi: entry.signalStrength))
+                .multilineTextAlignment(.center)
+                .accessibilityElement(children: .combine)
+                .accessibilityHint("Opens LumiFur")
+            } else if family == .systemSmall {
+                VStack(alignment: .leading, spacing: DesignMetrics.tightSpacing) {
+                    summary.statusLabel.font(.subheadline.bold())
+                    Text(verbatim: summary.name).font(.caption).foregroundStyle(.secondary)
+                    Spacer(minLength: 0)
+                    summary.currentFace(size: 24).font(.footnote.bold())
+                    Spacer(minLength: 0)
+                    summary.temperatureLabel.font(.headline)
+                }
+                .minimumScaleFactor(0.92)
+            } else {
+                details(summary)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: snapshot.isConnected ? .leading : .center)
+        .dynamicTypeSize(...(family == .systemLarge ? .xxLarge : .xLarge))
+        .containerBackground(.background, for: .widget)
+    }
+
+    private func details(_ summary: VisorSummary) -> some View {
+        let large = family == .systemLarge
+        let level = SignalLevel(rssi: snapshot.signalStrength)
+        return VStack(alignment: .leading, spacing: large ? DesignMetrics.spacing : 0) {
+            HStack {
+                summary.statusLabel.font(large ? .headline : .subheadline.bold())
+                Spacer(minLength: DesignMetrics.tightSpacing)
+                Text(verbatim: summary.name).font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+            HStack(spacing: DesignMetrics.spacing) {
+                summary.currentFace(size: large ? 40 : 28).font(.subheadline.bold())
+                Spacer(minLength: 0)
+                VStack(alignment: .leading, spacing: large ? DesignMetrics.tightSpacing : 0) {
+                    summary.temperatureLabel.font(.subheadline.weight(.medium))
+                    HStack(spacing: DesignMetrics.tightSpacing) {
+                        SignalSymbol(rssi: snapshot.signalStrength)
+                        Text(verbatim: level.label).widgetAccentable()
                     }
                     .font(.caption)
-                    .frame(width: 50)
-                    //.border(.gray)
-                    
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(verbatim: level.spokenLabel))
                 }
+                .fixedSize()
             }
-            //.border(.red)
-            //.padding(.trailing, 5)
-            
-            
-            // Right Column (Maybe a Chart or Gauge?) - Placeholder for now
-            VStack {
-                Spacer()
-                Image("mps3")
-                    .resizable()
-                    .scaledToFit()
-                    .scaleEffect(1.25)
-                    //.rotationEffect(.degrees(90))
-                 
-                Spacer()
-                // --- INTERACTIVE BUTTON ---
-                Button(intent: ChangeLumiFurViewIntent()) { // Create instance of the intent
-                    Label {
-                        // English has no short form, so it looks the same either way.
-                        ViewThatFits(in: .horizontal) {
-                            Text("Next View")
-                            Text(LocalizedStringResource(
-                                "nextView.short",
-                                defaultValue: "Next View",
-                                comment: "Short form of \"Next View\" on a small button in the medium widget, used when the full text does not fit. At most about 6 characters. VoiceOver reads the full text."
-                            ))
-                        }
-                    } icon: {
-                        Image(systemName: "arrow.right.circle")
+            if large && snapshot.temperatureHistory.count > 1 {
+                chart
+            }
+            Spacer(minLength: 0)
+            Button(intent: ChangeLumiFurViewIntent()) {
+                Text("Next Face").frame(maxWidth: .infinity)
+            }
+            .mainActionStyle()
+        }
+    }
+
+    private var chart: some View {
+        let unit = snapshot.temperatureUnit ?? .celsius
+        return Chart(snapshot.temperatureHistory) { sample in
+            let value = Measurement(value: sample.temperature, unit: UnitTemperature.celsius)
+                .converted(to: unit.unit).value
+            LineMark(x: .value("Time", sample.timestamp), y: .value("Temperature", value))
+                .interpolationMethod(.catmullRom)
+                .foregroundStyle(renderingMode == .fullColor ? Color.blue : Color.primary)
+        }
+        .chartYScale(domain: .automatic(includesZero: false))
+        .chartYAxis {
+            AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { tick in
+                if let value = tick.as(Double.self) {
+                    AxisValueLabel {
+                        Text(verbatim: value.formatted(.number.precision(.fractionLength(0...1))) + unit.shortLabel)
+                            .font(.caption2)
                     }
                 }
-                .accessibilityLabel(Text("Next View"))
-                .tint(.blue) // Style the button
             }
         }
-        .padding()
-        .containerBackground(for: .widget) { Color(UIColor.systemBackground) }
-    }
-}
-struct LargeWidgetView: View {
-    var entry: LumiFurEntry
-    
-    var body: some View {
-        HStack(spacing: 15) {
-            // Left Column (Status)
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Image(systemName: entry.isConnected ? "link.circle.fill" : "link.circle")
-                        .foregroundColor(entry.isConnected ? .green : .gray)
-                        .imageScale(.large)
-                    Text(verbatim: entry.connectionLabel)
-                        .font(.headline)
-                        .foregroundColor(entry.isConnected ? .primary : .secondary)
-                }
-                Text(verbatim: entry.controllerName ?? String(localized: "No Controller Connected", comment: "Widget: shown instead of the controller's name. One line."))
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-                    .lineLimit(1)
-                Chart {
-                    ForEach(entry.temperatureHistory, id: \.timestamp) { element in
-                        LineMark(
-                            x: .value("Time", element.timestamp),
-                            y: .value("Temperature", element.temperature)
-                        )
-                        .foregroundStyle(
-                            LinearGradient(
-                                gradient: Gradient(colors: [Color.blue, Color.blue, Color.orange, Color.orange]),
-                                startPoint: .bottom,
-                                endPoint: .top
-                            )
-                            )
-                        .lineStyle(StrokeStyle(lineWidth: 2))
-                        .interpolationMethod(.catmullRom)
-                    }
-                }
-                //.id(accessoryViewModel.temperatureData.count)
-                .animation(.easeInOut(duration: 0.5), value: entry.temperatureHistory)
-                .chartYScale(domain: .automatic) // Adjust the domain to your expected temperature range.
-                .chartXAxis {
-                    AxisMarks(values: .automatic) { axisValue in
-                        AxisValueLabel() {
-                            if let tempValue = axisValue.as(Double.self) {
-                                Text(verbatim: TemperatureData.celsiusText(tempValue))
-                                    .font(.caption2)
-                            }
-                        }
-                    }
-                }
-                .chartYAxis { // Simplified Y Axis
-                    AxisMarks(preset: .automatic, values: .automatic) { value in
-                        AxisGridLine()
-                        AxisValueLabel {
-                            if let temp = value.as(Double.self) {
-                                Text(verbatim: temp.formatted(.number.precision(.fractionLength(0))) + "°") // Format as integer degree
-                            }
-                        }
-                    }
-                }
-                .padding(.vertical)
-                .padding(.leading, 10)
-                .padding(.trailing, 5)
-
-                .background(.ultraThinMaterial)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
-                .frame(maxWidth:500,maxHeight: .infinity)
-                .padding(.vertical,5)
-                VStack(alignment: .leading, spacing: 10) {
-                    Label(entry.temperature, systemImage: "thermometer")
-                        .font(.caption)
-                        .symbolRenderingMode(.hierarchical)
-                    Label("View: \(entry.selectedView)", systemImage: "display")
-                        .font(.headline)
-                        .symbolRenderingMode(.hierarchical)
-                }
-                .fixedSize(horizontal: true, vertical: false)
-                .lineLimit(1)
-                .allowsTightening(false)
-                .padding(.bottom)
-                
-                HStack {
-                    Image(systemName: signalStrengthIcon(rssi: entry.signalStrength))
-                        .foregroundColor(signalStrengthColor(rssi: entry.signalStrength))
-                    Text("Signal: \(entry.signalStrength) dBm")
-                        .foregroundColor(signalStrengthColor(rssi: entry.signalStrength))
-                }
-                .font(.caption)
-                
-            }
-            .padding(.trailing, 5)
-            
-            
-            // Right Column (Maybe a Chart or Gauge?) - Placeholder for now
-            VStack {
-                Spacer()
-                Image("mps3")
-                    .resizable()
-                    .scaledToFit()
-                    .scaleEffect(1.2)
-                Spacer()
-                // --- INTERACTIVE BUTTON ---
-                Button(intent: ChangeLumiFurViewIntent()) { // Create instance of the intent
-                    Label("Next View", systemImage: "arrow.right.circle")
-                }
-                .tint(.blue) // Style the button
-                // Add Chart here if desired using entry.temperatureChartData
+        .chartXAxis {
+            AxisMarks(values: .automatic(desiredCount: 4)) {
+                AxisValueLabel(format: .dateTime.hour().minute(), collisionResolution: .greedy)
+                    .font(.caption2)
             }
         }
-        .padding()
-        .containerBackground(for: .widget) { Color(UIColor.systemBackground) }
-    }
-}
-/*
- struct ExtraLargeWidgetView: View {
- var entry: LumiFurEntry
- 
- var body: some View {
- HStack(spacing: 15) {
- // Left Column (Status)
- VStack(alignment: .leading, spacing: 4) {
- HStack {
- Image(systemName: entry.isConnected ? "link.circle.fill" : "link.circle")
- .foregroundColor(entry.isConnected ? .green : .gray)
- .imageScale(.large)
- Text(verbatim: entry.connectionLabel)
- .font(.headline)
- .foregroundColor(entry.isConnected ? .primary : .secondary)
- }
- Text(entry.controllerName ?? "No Controller Connected")
- .font(.subheadline)
- .foregroundColor(.secondary)
- .lineLimit(1)
- Chart {
- ForEach(entry.temperatureHistory, id: \.timestamp) { element in
- LineMark(
- x: .value("Time", element.timestamp),
- y: .value("Temperature", element.temperature)
- )
- //.foregroundStyle(.red) // Change to blue if preferred.
- .lineStyle(StrokeStyle(lineWidth: 2))
- 
- }
- }
- //.id(accessoryViewModel.temperatureData.count)
- .animation(.easeInOut(duration: 0.5), value: entry.temperatureHistory)
- .chartYScale(domain: 15...85) // Adjust the domain to your expected temperature range.
- .chartXAxis {
- AxisMarks(values: .automatic) { axisValue in
- AxisValueLabel() {
- if let tempValue = axisValue.as(Double.self) {
- Text(String(format: "%.1f°C", tempValue))
- .font(.caption2)
- }
- }
- }
- }
- .chartYAxis {
- AxisMarks(position: .leading, values: .stride(by: 25)) { axisValue in
- AxisValueLabel() {
- if let tempValue = axisValue.as(Int.self) {
- Text(String(tempValue))
- .font(.caption2)
- }
- }
- }
- }
- .padding()
- .background(.ultraThinMaterial)
- .clipShape(RoundedRectangle(cornerRadius: 10))
- .frame(maxWidth:500,maxHeight: .infinity)
- .padding(.vertical,5)
- VStack(spacing: 10) {
- Label(entry.temperature, systemImage: "thermometer")
- .font(.caption)
- Label("View: \(entry.selectedView)", systemImage: "display")
- .font(.headline)
- }
- .fixedSize(horizontal: true, vertical: false)
- .lineLimit(1)
- .allowsTightening(false)
- .padding(.bottom)
- 
- HStack {
- Image(systemName: signalStrengthIcon(rssi: entry.signalStrength))
- .foregroundColor(signalStrengthColor(rssi: entry.signalStrength))
- Text("Signal: \(entry.signalStrength) dBm")
- .foregroundColor(signalStrengthColor(rssi: entry.signalStrength))
- }
- .font(.caption)
- 
- }
- .padding(.trailing, 5)
- 
- 
- // Right Column (Maybe a Chart or Gauge?) - Placeholder for now
- VStack {
- Spacer()
- Image("LumiFur_Controller_AK_Compressed")
- .resizable()
- .scaledToFit()
- .scaleEffect(2)
- Spacer()
- // --- INTERACTIVE BUTTON ---
- Button(intent: ChangeLumiFurViewIntent()) { // Create instance of the intent
- Label("Next View", systemImage: "arrow.right.circle")
- }
- .tint(.blue) // Style the button
- // Add Chart here if desired using entry.temperatureChartData
- }
- }
- .padding()
- .containerBackground(for: .widget) { Color(UIColor.systemBackground) }
- }
- }
- */
-
-struct circleView: View {
-    var body: some View {
-        Circle()
-            .stroke(Color.blue, lineWidth: 1)
-            .frame(width: 100, height: 100)
-    }
-}
-// Helper functions for Icons/Colors (can be placed outside views)
-func signalStrengthIcon(rssi: Int) -> String {
-    switch rssi {
-    case -60...0: return "wifi" // Strong
-    case -75 ..< -60: return "wifi.exclamationmark" // Medium
-    case -90 ..< -75: return "wifi.slash" // Weak
-    default: return "wifi.slash" // Very Weak or Unknown
+        .widgetAccentable()
     }
 }
 
-func signalStrengthColor(rssi: Int) -> Color {
-    switch rssi {
-    case -60...0: return .green
-    case -75 ..< -60: return .orange
-    case -90 ..< -75: return .red
-    default: return .gray
-    }
-}
-
-
-// MARK: - Widget Definition
 struct LumiFur_Widget: Widget {
     static let kind = SharedDataKeys.widgetKind
-        var body: some WidgetConfiguration {
-            StaticConfiguration(kind: Self.kind, provider: Provider()) { entry in
-                LumiFur_WidgetEntryView(entry: entry)
-            }
-            .configurationDisplayName("LumiFur Status")
-            .description("Monitor your LumiFur device connection and status.")
-            .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
-        }
-    }
 
-// MARK: - Previews (For SwiftUI Canvas) (Using improved placeholder)
-struct LumiFur_Widget_Previews: PreviewProvider {
-    static var previews: some View {
-        // Preview for Small
-        LumiFur_WidgetEntryView(entry: LumiFurEntry.sample)
-            .previewContext(WidgetPreviewContext(family: .systemSmall))
-            .previewDisplayName("Small Widget")
-        
-        // Preview for Medium
-        LumiFur_WidgetEntryView(entry: LumiFurEntry.sample)
-            .previewContext(WidgetPreviewContext(family: .systemMedium))
-            .previewDisplayName("Medium Widget")
-        
-        // Preview for Large
-        LumiFur_WidgetEntryView(entry: LumiFurEntry.sample)
-            .previewContext(WidgetPreviewContext(family: .systemLarge))
-            .previewDisplayName("Large Widget")
-        /*
-         // Preview for Extra Large (Not supported on iOS)
-         LumiFur_WidgetEntryView(entry: LumiFurEntry.placeholder)
-         .previewContext(WidgetPreviewContext(family: .systemExtraLarge))
-         .previewDisplayName("Extra Large Widget")
-         */
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: Self.kind, provider: Provider()) { entry in
+            StatusWidgetView(snapshot: entry.snapshot)
+        }
+        .configurationDisplayName("LumiFur Status")
+        .description("Check the connection, current face and temperature.")
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
+
+#if DEBUG
+private extension LumiFurEntry {
+    static var connected: LumiFurEntry {
+        var snapshot = WidgetSnapshot.placeholder
+        snapshot.isConnected = true
+        snapshot.connectionStatus = ConnectionState.connected.rawValue
+        snapshot.controllerName = DemoMode.controllerName
+        snapshot.temperatureHistory = DemoMode.temperatureHistory()
+        snapshot.selectedView = 5
+        snapshot.signalStrength = -81
+        return LumiFurEntry(snapshot: snapshot)
+    }
+}
+
+#Preview(as: .systemSmall) {
+    LumiFur_Widget()
+} timeline: {
+    LumiFurEntry.connected
+    LumiFurEntry(snapshot: .placeholder)
+}
+
+#Preview(as: .systemMedium) {
+    LumiFur_Widget()
+} timeline: {
+    LumiFurEntry.connected
+    LumiFurEntry(snapshot: .placeholder)
+}
+
+#Preview(as: .systemLarge) {
+    LumiFur_Widget()
+} timeline: {
+    LumiFurEntry.connected
+    LumiFurEntry(snapshot: .placeholder)
+}
+#endif
