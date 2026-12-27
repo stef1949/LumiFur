@@ -10,6 +10,8 @@ import SwiftUI
 
 struct QuickControlsView: View {
     @ObservedObject var bleModel: AccessoryViewModel
+    /// Text that hasn't been sent. Nil while the field just shows the controller's message.
+    @Binding var messageDraft: String?
     /// Set when it's shown as a sheet, which needs a way to close it.
     var onClose: (() -> Void)?
 
@@ -21,8 +23,10 @@ struct QuickControlsView: View {
                 auroraMode: bleModel.auroraModeEnabled,
                 accelerometer: bleModel.accelerometerEnabled,
                 sleepMode: bleModel.sleepModeEnabled,
-                message: bleModel.customMessage
+                message: bleModel.customMessage,
+                messageDraft: messageDraft
             ),
+            messageDraft: $messageDraft,
             showsHeading: onClose == nil
         )
         .equatable()
@@ -55,10 +59,12 @@ private struct QuickControlsForm: View, Equatable {
         let accelerometer: Bool
         let sleepMode: Bool
         let message: String
+        let messageDraft: String?
     }
 
     let bleModel: AccessoryViewModel
     let values: Values
+    @Binding var messageDraft: String?
     let showsHeading: Bool
 
     static func == (lhs: Self, rhs: Self) -> Bool {
@@ -76,7 +82,7 @@ private struct QuickControlsForm: View, Equatable {
                 if showsHeading { Text("Quick Controls") }
             }
 
-            CustomMessageSection(bleModel: bleModel, message: values.message)
+            CustomMessageSection(bleModel: bleModel, message: values.message, draft: $messageDraft)
         }
     }
 
@@ -103,38 +109,43 @@ struct CustomMessageSection: View {
     /// The message on the controller now.
     let message: String
 
-    @State private var draft: String
+    @Binding var draft: String?
 
-    init(bleModel: AccessoryViewModel, message: String) {
-        self.bleModel = bleModel
-        self.message = message
-        _draft = State(initialValue: message)
-    }
+    private var text: String { draft ?? message }
 
     /// The value each speed button sends, from button 1 (slowest) to button 4 (fastest).
     /// The visor uses the value as a delay, so a lower value scrolls faster.
     static let speeds: [UInt8] = [250, 200, 150, 100]
 
     private var isBlank: Bool {
-        draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     var body: some View {
         Section {
-            TextField("Message", text: $draft, prompt: Text("Type…"))
+            TextField("Message", text: Binding(get: { text }, set: { draft = $0 }), prompt: Text("Type…"))
                 .autocorrectionDisabled()
                 .submitLabel(.send)
                 .onSubmit(send)
 
             HStack {
-                Button("Clear", role: .destructive, action: clear)
-                    .disabled(draft.isEmpty && message.isEmpty)
+                Button(role: .destructive, action: clear) {
+                    Text("Clear")
+                        .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                    .disabled(text.isEmpty && message.isEmpty)
                 Spacer()
-                Button("Send", action: send)
-                    .fontWeight(.semibold)
+                Button(action: send) {
+                    Text("Send")
+                        .fontWeight(.semibold)
+                        .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                        .contentShape(Rectangle())
+                }
                     .disabled(isBlank)
             }
             .buttonStyle(.borderless)
+            .padding(.vertical, -10) // The buttons fill the height of the row.
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("Speed")
@@ -148,13 +159,13 @@ struct CustomMessageSection: View {
         }
         .onChange(of: message) { old, new in
             // Follow a change made elsewhere, but keep text someone is still typing.
-            if draft == old { draft = new }
+            if draft == old || draft == new { draft = nil }
         }
     }
 
     private func send() {
         guard !isBlank else { return }
-        bleModel.sendScrollText(draft)
+        bleModel.sendScrollText(text)
     }
 
     private func clear() {
@@ -170,7 +181,7 @@ struct CustomMessageSection: View {
                         bleModel.sendScrollSpeed(Self.speeds[position - 1])
                     } label: {
                         Text(position, format: .number)
-                            .frame(maxWidth: .infinity, minHeight: 28)
+                            .frame(maxWidth: .infinity, minHeight: 30)
                     }
                     .buttonStyle(.bordered)
                     .accessibilityLabel(speedLabel(position: position))
@@ -208,7 +219,7 @@ struct CustomMessageSection: View {
     /// How much space is left in the custom message. Shown as a percentage because the limit
     /// is in bytes, so it does not match a number of letters.
     private var spaceLeft: some View {
-        let isTooLong = ScrollMessageLimit.isTooLong(draft)
+        let isTooLong = ScrollMessageLimit.isTooLong(text)
         return Group {
             if isTooLong {
                 Label {
@@ -219,7 +230,7 @@ struct CustomMessageSection: View {
                 }
             } else {
                 Text(
-                    "Space left: \(ScrollMessageLimit.freeShare(for: draft), format: .percent)",
+                    "Space left: \(ScrollMessageLimit.freeShare(for: text), format: .percent)",
                     comment: "Below the custom message field: how much more text fits. The argument is a percentage, such as 40%. One line."
                 )
             }

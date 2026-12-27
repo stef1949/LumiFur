@@ -95,6 +95,8 @@ struct ContentView: View {
     /// Wide windows keep Quick Controls open beside the faces until someone hides them.
     @AppStorage("showsQuickControlsPanel") private var showsQuickControlsPanel = true
     @State private var showsQuickControlsSheet = false
+    /// Lives here so unsent text survives when the panel turns into a sheet.
+    @State private var messageDraft: String?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     init(bleModel: AccessoryViewModel) {
@@ -256,12 +258,12 @@ struct ContentView: View {
             onHandleWatchFaceSelection: handleWatchFaceSelection
         )
         .inspector(isPresented: isCompact ? .constant(false) : quickControls) {
-            QuickControlsView(bleModel: bleModel)
+            QuickControlsView(bleModel: bleModel, messageDraft: $messageDraft)
                 .inspectorColumnWidth(min: 280, ideal: 320, max: 380)
         }
         // An inspector in a narrow window becomes a sheet without a title or a way to close it.
         .sheet(isPresented: isCompact ? quickControls : .constant(false)) {
-            QuickControlsView(bleModel: bleModel, onClose: { showsQuickControlsSheet = false })
+            QuickControlsView(bleModel: bleModel, messageDraft: $messageDraft, onClose: { showsQuickControlsSheet = false })
         }
         // After the inspector: on Mac, a title and toolbar inside it don't reach the window.
         .navigationTitle(Text(SidebarItem.dashboard.title))

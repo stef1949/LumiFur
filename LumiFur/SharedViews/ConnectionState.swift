@@ -12,7 +12,7 @@ struct ConnectionFeedbackView: View {
     let onDismiss: () -> Void
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
+        HStack(spacing: 12) {
             Label {
                 Text(verbatim: message)
                     .fixedSize(horizontal: false, vertical: true)
@@ -22,12 +22,15 @@ struct ConnectionFeedbackView: View {
 
             Spacer(minLength: 8)
 
-            Button("Dismiss", systemImage: "xmark", action: onDismiss)
-                .labelStyle(.iconOnly)
-                .buttonStyle(.borderless)
-                .foregroundStyle(.secondary)
-                .frame(minWidth: 44, minHeight: 28)
-                .accessibilityHint("Removes this message")
+            Button(action: onDismiss) {
+                Label("Dismiss", systemImage: "xmark")
+                    .labelStyle(.iconOnly)
+                    .foregroundStyle(.secondary)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .accessibilityHint("Removes this message")
         }
         .font(.callout)
     }
