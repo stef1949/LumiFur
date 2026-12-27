@@ -241,7 +241,7 @@ struct ScrollMessageLengthTests {
 
 @Suite("Scroll speed")
 struct ScrollSpeedTests {
-    @Test("Speeds are sent unchanged in a two-byte packet", arguments: [UInt8(1), 50, 100, 150, 200, 250, 255])
+    @Test("Speeds are sent unchanged in a two-byte packet", arguments: [UInt8(1), 4, 37, 105, 240, 255])
     func testSpeedIsUnchanged(speed: UInt8) {
         #expect(AccessoryCommandEncoder.scrollSpeed(speed) == Data([0x02, speed]))
     }
@@ -251,7 +251,7 @@ struct ScrollSpeedTests {
         #expect(AccessoryCommandEncoder.scrollSpeed(0) == Data([0x02, 1]))
     }
 
-    @Test("Speed buttons 1 to 4 go from slowest to fastest", arguments: zip(1...4, [UInt8(250), 200, 150, 100]))
+    @Test("Speed buttons 1 to 4 go from slowest to fastest", arguments: zip(1...4, [UInt8(240), 105, 37, 4]))
     @MainActor
     func testButtonValues(position: Int, value: UInt8) {
         #expect(ContentView.messageSpeeds.count == 4)

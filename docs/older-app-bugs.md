@@ -12,13 +12,22 @@ Branch `fix/older-app-bugs`, based on `fix/scroll-message-length`. Each fix is i
 
 **The message speed buttons work and can be read.** The labels 100, 150, 200 and 250 were cut off in every language. The app also limited every speed to 100, so all four buttons did the same thing. Now each value is sent as it is. The packet is still two bytes, and 0 still becomes 1. The popover buttons are the only place that sends a speed.
 
-**The speed buttons go from slow to fast.** The visor uses the value as a delay, so a higher value scrolls more slowly. The owner decided to show this as "Slow 1 2 3 4 Fast". Button 1 sends 250, 2 sends 200, 3 sends 150 and 4 sends 100. The word "Speed" is no longer shown, because the German row would not fit with it. VoiceOver still says it, for example "Speed 1 of 4, slowest". The popover has the same size as before.
+**The speed buttons go from slow to fast.** The visor uses the value as a delay, so a higher value scrolls more slowly. The owner decided to show this as "Slow 1 2 3 4 Fast". The word "Speed" is no longer shown, because the German row would not fit with it. VoiceOver still says it, for example "Speed 1 of 4, slowest". The popover has the same size as before.
+
+**The speed buttons match the visor's own speed.** The buttons first sent 250, 200, 150 and 100. A new visor starts at 4, which is about four times faster than 100, so even "Fast" slowed it down. Button 4 now sends that factory default, and each button is about twice as fast as the one before. The times are calculated from the firmware's formula, 15 + (value - 1) × 235 / 499 in whole milliseconds.
+
+| Button | Value sent | Wait per pixel step |
+| --- | --- | --- |
+| 1 (slowest) | 240 | about 127 ms |
+| 2 | 105 | about 63 ms |
+| 3 | 37 | about 31 ms |
+| 4 (fastest) | 4 | about 16 ms |
 
 **The "Bluetooth Is Off" screen has its icon.** It asked for a system symbol that does not exist. It now uses the project's own crossed-out Bluetooth symbol. The icons on the other recovery screens still appear.
 
 ## What was run
 
-Run after the slow-to-fast change. Only this document was changed after that.
+Run after the slow-to-fast change. After the later change to the speed values, only `LumiFurTests` (21 passed) and the Mac Catalyst Debug build (succeeded) were run again.
 
 | Check | Result |
 | --- | --- |
