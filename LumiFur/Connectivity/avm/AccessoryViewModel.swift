@@ -85,7 +85,7 @@ enum DashboardState: Equatable {
             let message = errorMessage.trimmingCharacters(in: .whitespacesAndNewlines)
             self = .failed(
                 message: message.isEmpty
-                    ? "LumiFur couldn't connect to the controller."
+                    ? String(localized: "LumiFur couldn't connect to the controller.")
                     : message
             )
         case .bluetoothOff:
@@ -96,7 +96,7 @@ enum DashboardState: Equatable {
             let message = errorMessage.trimmingCharacters(in: .whitespacesAndNewlines)
             self = .failed(
                 message: message.isEmpty
-                    ? "Bluetooth status couldn't be determined."
+                    ? String(localized: "Bluetooth status couldn't be determined.")
                     : message
             )
         }
@@ -109,27 +109,27 @@ enum DashboardState: Equatable {
     var toolbarStatusText: String {
         switch self {
         case .checkingBluetooth:
-            return "Checking Bluetooth…"
+            return String(localized: "Checking Bluetooth…", comment: "Toolbar status. One short line.")
         case .permissionDenied:
-            return "Bluetooth Permission"
+            return String(localized: "Bluetooth Permission", comment: "Toolbar status when Bluetooth access was denied. One short line.")
         case .bluetoothOff:
-            return "Bluetooth Off"
+            return String(localized: "Bluetooth Off", comment: "Toolbar status. One short line.")
         case .unsupported:
-            return "Bluetooth Unsupported"
+            return String(localized: "Bluetooth Unsupported", comment: "Toolbar status. One short line.")
         case .temporarilyUnavailable:
-            return "Bluetooth Unavailable"
+            return String(localized: "Bluetooth Unavailable", comment: "Toolbar status. One short line.")
         case .disconnected:
-            return "Disconnected"
+            return String(localized: "Disconnected", comment: "Controller connection status.")
         case .scanning:
-            return "Scanning…"
+            return String(localized: "Scanning…", comment: "Toolbar status. One short line.")
         case .connecting:
-            return "Connecting…"
+            return String(localized: "Connecting…", comment: "Toolbar status. One short line.")
         case .reconnecting:
-            return "Reconnecting…"
+            return String(localized: "Reconnecting…", comment: "Toolbar status. One short line.")
         case .connected:
-            return "Connected"
+            return String(localized: "Connected", comment: "Controller connection status.")
         case .failed:
-            return "Connection Error"
+            return String(localized: "Connection Error", comment: "Toolbar status. One short line.")
         }
     }
 
@@ -172,19 +172,20 @@ final class AccessoryViewModel: ObservableObject {
         var userMessage: String {
             switch self {
             case .idle:
-                return "Idle"
+                return String(localized: "Idle", comment: "Firmware update status: nothing is happening.")
             case .preparing:
-                return "Starting OTA..."
+                return String(localized: "Starting OTA...", comment: "Firmware update status. OTA means over-the-air update.")
             case .uploading(let progress):
-                return "Uploading... \(Int(progress * 100))%"
+                let percentage = progress.formatted(.percent.precision(.fractionLength(0)).rounded(rule: .down))
+                return String(localized: "Uploading... \(percentage)", comment: "Firmware update status. The argument is a formatted percentage, such as 45%.")
             case .finalizing:
-                return "Finalizing OTA..."
+                return String(localized: "Finalizing OTA...", comment: "Firmware update status. OTA means over-the-air update.")
             case .completed:
-                return "Update uploaded. Device will finalize and reboot."
+                return String(localized: "Update uploaded. Device will finalize and reboot.", comment: "Firmware update status. The device is the LumiFur controller.")
             case .aborted:
-                return "OTA Aborted"
+                return String(localized: "OTA Aborted", comment: "Firmware update status. OTA means over-the-air update.")
             case .failed(let message):
-                return "OTA Error: \(message)"
+                return String(localized: "OTA Error: \(message)", comment: "Firmware update status. The argument is an error description.")
             }
         }
 
@@ -228,7 +229,7 @@ final class AccessoryViewModel: ObservableObject {
     @Published var strobeEnabled = false
     @Published var strobeCycleMs: UInt16 = 120
     @Published var strobeColor: Color = .white
-    @Published var otaStatusMessage = "Idle"
+    @Published var otaStatusMessage = String(localized: "Idle", comment: "Firmware update status: nothing is happening.")
     @Published var otaProgress = 0.0
     @Published private(set) var otaEstimatedRemainingSeconds: TimeInterval?
     @Published private(set) var otaState: OTAState = .idle
@@ -270,7 +271,7 @@ final class AccessoryViewModel: ObservableObject {
     }
     var temperatureString: String {
         guard let currentTempC else { return "--" }
-        return String(format: "%.1f°C", currentTempC)
+        return TemperatureData.celsiusText(currentTempC)
     }
     var isBluetoothReady: Bool { bluetoothState == .poweredOn }
 
@@ -631,7 +632,7 @@ final class AccessoryViewModel: ObservableObject {
         guard syncToDevice else { return true }
         guard isConnected else { return false }
         guard client.canWriteConfiguration() else {
-            presentError("Accessory is not ready to accept configuration changes yet.")
+            presentError(String(localized: "Accessory is not ready to accept configuration changes yet."))
             return false
         }
 
@@ -648,7 +649,7 @@ final class AccessoryViewModel: ObservableObject {
         guard syncToDevice else { return true }
         guard isConnected else { return false }
         guard client.canWriteScrollText() else {
-            presentError("Accessory is not ready to accept custom text yet.")
+            presentError(String(localized: "Accessory is not ready to accept custom text yet."))
             return false
         }
 
@@ -903,11 +904,11 @@ final class AccessoryViewModel: ObservableObject {
     func setView(_ view: Int) -> Bool {
         guard (1...50).contains(view), selectedView != view else { return false }
         guard isConnected else {
-            presentError("Connect to your LumiFur controller before changing the view.")
+            presentError(String(localized: "Connect to your LumiFur controller before changing the view."))
             return false
         }
         guard client.canWriteView() else {
-            presentError("Accessory is not ready to accept a new view yet.")
+            presentError(String(localized: "Accessory is not ready to accept a new view yet."))
             return false
         }
         selectedView = view
@@ -935,7 +936,7 @@ final class AccessoryViewModel: ObservableObject {
     func setBrightness(_ value: UInt8) {
         guard brightness != value else { return }
         guard client.canWriteBrightness() else {
-            presentError("Accessory is not ready to accept brightness updates yet.")
+            presentError(String(localized: "Accessory is not ready to accept brightness updates yet."))
             return
         }
         brightness = value
@@ -951,7 +952,7 @@ final class AccessoryViewModel: ObservableObject {
     
     func setStrobeSettings(enabled: Bool, color: Color, cycleMs: UInt16) {
         guard client.canWriteStrobeSettings() else {
-            presentError("Accessory is not ready to accept strobe settings yet.")
+            presentError(String(localized: "Accessory is not ready to accept strobe settings yet."))
             return
         }
         let clampedCycle = UInt16(max(1, min(10_000, Int(cycleMs))))
@@ -988,13 +989,14 @@ final class AccessoryViewModel: ObservableObject {
     
     func startOTAUpdate(firmwareData: Data) {
         guard isConnected else {
-            transitionOTAState(to: .failed(message: "Peripheral not ready"))
+            transitionOTAState(to: .failed(message: String(localized: "Peripheral not ready", comment: "Firmware update error. The peripheral is the LumiFur controller.")))
             return
         }
 
         guard client.canWriteOTA() else {
-            transitionOTAState(to: .failed(message: "Accessory is not ready for OTA writes yet."))
-            presentError("Accessory is not ready for OTA writes yet.")
+            let message = String(localized: "Accessory is not ready for OTA writes yet.", comment: "Firmware update error. The accessory is the LumiFur controller.")
+            transitionOTAState(to: .failed(message: message))
+            presentError(message)
             return
         }
 
@@ -1185,7 +1187,7 @@ final class AccessoryViewModel: ObservableObject {
             }
 
         case .pairingRequired:
-            presentError("Pairing required. Enter the passkey shown on the device.")
+            presentError(String(localized: "Pairing required. Enter the passkey shown on the device."))
 
         case .transportError(let message):
             logger.error("BLE transport error: \(message)")
@@ -1274,9 +1276,13 @@ final class AccessoryViewModel: ObservableObject {
             scanForDevices()
         }
 
-        presentError(
-            failure.message ?? "LumiFur couldn't connect to \(failure.name ?? "the controller")."
-        )
+        if let message = failure.message {
+            presentError(message)
+        } else if let name = failure.name {
+            presentError(String(localized: "LumiFur couldn't connect to \(name).", comment: "The argument is the controller's Bluetooth name."))
+        } else {
+            presentError(String(localized: "LumiFur couldn't connect to the controller."))
+        }
     }
 
     

@@ -39,6 +39,29 @@ struct StoredPeripheral: Identifiable, Codable, Hashable, Sendable {
     }
 }
 
+/// Display names for controllers. A controller without a name is saved as "Unknown", which
+/// must stay in English on disk, so it's only replaced when shown.
+enum ControllerDisplayName {
+    static let unknownIdentifier = "Unknown"
+
+    static func text(for name: String) -> String {
+        guard name == unknownIdentifier else { return name }
+        return String(
+            localized: "controller.name.unknown",
+            defaultValue: "Unknown",
+            comment: "Shown instead of a controller's name when it has none."
+        )
+    }
+}
+
+extension PeripheralDevice {
+    var displayName: String { ControllerDisplayName.text(for: name) }
+}
+
+extension StoredPeripheral {
+    var displayName: String { ControllerDisplayName.text(for: name) }
+}
+
 /// A Sendable snapshot of an advertised peripheral used by the BLE transport.
 struct PeripheralDiscovery: Sendable {
     let id: UUID
