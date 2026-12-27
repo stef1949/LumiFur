@@ -113,7 +113,6 @@ struct RootView: View {
             #if targetEnvironment(macCatalyst)
             .sheet(isPresented: $showOnboarding, onDismiss: completeOnboarding) {
                 OnboardingView(onComplete: completeOnboarding)
-                    .frame(minWidth: 680, minHeight: 520)
             }
             #else
             .fullScreenCover(isPresented: $showOnboarding, onDismiss: completeOnboarding) {
