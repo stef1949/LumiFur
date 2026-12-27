@@ -49,9 +49,16 @@ struct AccessoryViewModelLogicTests {
             mouthBrightnessOverrideEnabled: false,
             accelerometerEnabled: false,
             sleepModeEnabled: true,
-            auroraModeEnabled: false
+            auroraModeEnabled: false,
+            disableBleIndicatorLight: true,
+            disableBleStatusIcon: false,
+            waveshareBrightnessBoost: true,
+            matrixRainInsteadOfPlasma: true,
+            boopMode: 3
         )
-        #expect(data == Data([1, 0, 1, 0, 0]), "Payload should include the disabled maw brightness override flag")
+        // Order: autoBrightness, accelerometer, sleep, aurora, staticColor, mouthOverride,
+        // bleIndicator, statusIcon, boost, matrixRain, boopMode.
+        #expect(data == Data([1, 0, 1, 0, 0, 0, 1, 0, 1, 1, 3]), "Payload should include all eleven settings bytes in wire order")
     }
     
     @Test("Saving and loading StoredPeripheral roundtrips")
