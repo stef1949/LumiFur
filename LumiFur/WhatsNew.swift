@@ -7,111 +7,88 @@
 import SwiftUI
 
 struct WhatsNew: View {
-    @Environment(\.dismiss) var dismiss
-    
+    @Environment(\.dismiss) private var dismiss
+
     let appReleases: [GitHubRelease]
     let isLoadingReleases: Bool
     let releaseError: NetworkError?
     let onRetry: (() -> Void)?
-    
+
     var body: some View {
-        ZStack {
-            Color(.clear)
-                .ignoresSafeArea()
-                .background(.ultraThinMaterial)
-            VStack {
-                Spacer()
-                Text("What's New in LumiFur")
-                    .font(.largeTitle)
-                    .fontWeight(.bold)
-                    .frame(width: 240)
-                    .clipped()
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 82)
-                    .padding(.bottom, 10)
-                releaseNotesContent
-                Spacer()
-                HStack(alignment: .firstTextBaseline) {
-                    Text("Complete feature list")
-                    Image(systemName: "chevron.forward")
-                        .imageScale(.small)
+        NavigationStack {
+            VStack(spacing: 0) {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: DesignMetrics.groupSpacing) {
+                        Text("What's New in LumiFur")
+                            .font(.largeTitle.bold())
+                            .accessibilityAddTraits(.isHeader)
+                        releaseNotesContent
+                    }
+                    .frame(maxWidth: DesignMetrics.readableWidth, alignment: .leading)
+                    .padding(DesignMetrics.groupSpacing)
+                    .frame(maxWidth: .infinity)
                 }
-                .padding(.top, 10)
-                .foregroundStyle(.blue)
-                .font(.subheadline)
-                //Spacer()
-                BouncingButton(action: {
+                Button {
                     dismiss()
-                }) {
+                } label: {
                     Text("Continue")
-                        .font(.headline)
-                        .padding()
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity)
-                        //.background(Color.blue)
-                        //.foregroundColor(.white)
-                        .cornerRadius(20)
-                        //.padding(.horizontal)
                 }
-                .padding()
-                Spacer()
+                .mainActionStyle()
+                .frame(maxWidth: DesignMetrics.readableWidth)
+                .padding(DesignMetrics.groupSpacing)
             }
-            //.background(.ultraThinMaterial)
-            .transition(.opacity)
-            .frame(maxWidth: .infinity)
-            .clipped()
-            .padding(.top, 53)
-            .padding(.bottom, 0)
-            .padding(.horizontal, 29)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close", systemImage: "xmark") { dismiss() }
+                }
+            }
         }
-        //.padding()
-        .ignoresSafeArea()
-        .ignoresSafeArea(.all)
-        .frame(maxWidth: .infinity)
-        //.clipped()
-        //.padding(.top, 53)
-        //.padding(.bottom, 0)
-        //.padding(.horizontal, 29)
-        //.drawingGroup()
-        //.compositingGroup()
     }
 
     @ViewBuilder
     private var releaseNotesContent: some View {
-        if isLoadingReleases && appReleases.isEmpty {
-            VStack(spacing: 12) {
-                ProgressView()
-                Text("Loading release notes...")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: .infinity, minHeight: 220)
-        } else if let releaseError, appReleases.isEmpty {
-            VStack(spacing: 12) {
-                Image(systemName: "exclamationmark.triangle")
-                    .font(.title2)
-                    .foregroundStyle(.orange)
-                Text("Release notes failed to load.")
-                    .font(.headline)
-                Text(releaseError.localizedDescription)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                if let onRetry {
-                    Button("Try Again", action: onRetry)
-                        .buttonStyle(.borderedProminent)
+        if !appReleases.isEmpty {
+            ForEach(appReleases) { release in
+                VStack(alignment: .leading, spacing: DesignMetrics.spacing) {
+                    Divider()
+                    Text(verbatim: release.displayName)
+                        .font(.title2.bold())
+                        .accessibilityAddTraits(.isHeader)
+                    Text(release.publishedAt, style: .date)
+                        .foregroundStyle(.secondary)
+                    if let notes = release.body?.trimmingCharacters(in: .whitespacesAndNewlines), !notes.isEmpty {
+                        DocumentText(markdown: notes)
+                    } else {
+                        Text("No Release Notes")
+                    }
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 220)
-        } else if appReleases.isEmpty {
-            LegacyUnavailableView(
+        } else if isLoadingReleases {
+            ProgressView("Loading release notes…")
+                .frame(maxWidth: .infinity)
+        } else if let releaseError {
+            ContentUnavailableView {
+                Label("Release notes failed to load.", systemImage: "exclamationmark.triangle")
+            } description: {
+                Text(releaseError.localizedDescription)
+            } actions: {
+                if let onRetry {
+                    Button("Try Again", action: onRetry)
+                        .buttonStyle(.bordered)
+                        .controlSize(.large)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        } else {
+            ContentUnavailableView(
                 "No Release Notes",
                 systemImage: "doc.text.magnifyingglass",
-                description: "No app release notes are available right now."
+                description: Text("No app release notes are available right now.")
             )
-            .frame(maxWidth: .infinity, minHeight: 220)
-        } else {
-            ReleaseNotesView(title: "App Releases", releases: appReleases)
-                .frame(maxHeight: 360)
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
