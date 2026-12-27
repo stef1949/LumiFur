@@ -989,18 +989,18 @@
       }
     },
     "Bluetooth Permission" : {
-      "comment" : "Toolbar status when Bluetooth access was denied. One short line.",
+      "comment" : "Toolbar status when Bluetooth access was denied: the app still needs permission. One short line.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Bluetooth-Zugriff"
+            "value" : "Bluetooth-Zugriff nötig"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Accès Bluetooth"
+            "value" : "Accès Bluetooth requis"
           }
         }
       }
@@ -1049,7 +1049,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Bluetooth fehlt"
+            "value" : "Bluetooth nicht verfügbar"
           }
         },
         "fr" : {

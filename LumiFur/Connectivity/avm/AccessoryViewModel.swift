@@ -111,7 +111,7 @@ enum DashboardState: Equatable {
         case .checkingBluetooth:
             return String(localized: "Checking Bluetooth…", comment: "Toolbar status. One short line.")
         case .permissionDenied:
-            return String(localized: "Bluetooth Permission", comment: "Toolbar status when Bluetooth access was denied. One short line.")
+            return String(localized: "Bluetooth Permission", comment: "Toolbar status when Bluetooth access was denied: the app still needs permission. One short line.")
         case .bluetoothOff:
             return String(localized: "Bluetooth Off", comment: "Toolbar status. One short line.")
         case .unsupported:
