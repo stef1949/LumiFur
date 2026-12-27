@@ -81,10 +81,17 @@ private struct QuickControlsForm: View, Equatable {
             } header: {
                 if showsHeading { Text("Quick Controls") }
             }
+            .listRowBackground(rowBackground)
 
             CustomMessageSection(bleModel: bleModel, message: values.message, draft: $messageDraft)
+                .listRowBackground(rowBackground)
         }
+        // The side panel's own see-through grey made the cards darker than the panel and hard to read.
+        .scrollContentBackground(.hidden)
+        .background(Color(uiColor: .systemGroupedBackground))
     }
+
+    private var rowBackground: Color { Color(uiColor: .secondarySystemGroupedBackground) }
 
     private func toggle(
         _ setting: ControllerSetting,
@@ -184,6 +191,7 @@ struct CustomMessageSection: View {
                             .frame(maxWidth: .infinity, minHeight: 30)
                     }
                     .buttonStyle(.bordered)
+                    .tint(.appAccent) // The untinted fill disappears on a card in the side panel.
                     .accessibilityLabel(speedLabel(position: position))
                 }
             }
@@ -193,7 +201,6 @@ struct CustomMessageSection: View {
                 Text("Fast", comment: "Under the last message speed button. One short word.")
             }
             .font(.caption)
-            .foregroundStyle(.secondary)
             .accessibilityHidden(true)
         }
         .accessibilityElement(children: .contain)

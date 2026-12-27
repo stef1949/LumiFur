@@ -68,6 +68,8 @@ private struct StatusCardHeader: View, Equatable {
     let showsDetails: Bool
 
     @AppStorage("rssiMonitoringEnabled") private var showsExactSignal = false
+    /// The symbols differ in width. One column keeps the values in line when they're stacked.
+    @ScaledMetric(relativeTo: .subheadline) private var symbolWidth: CGFloat = 20
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.summary == rhs.summary && lhs.showsDetails == rhs.showsDetails
@@ -141,6 +143,7 @@ private struct StatusCardHeader: View, Equatable {
         HStack(spacing: DesignMetrics.tightSpacing) {
             Image(systemName: systemImage, variableValue: variableValue)
                 .foregroundStyle(.secondary)
+                .frame(width: symbolWidth)
             Text(verbatim: text)
                 .monospacedDigit()
         }

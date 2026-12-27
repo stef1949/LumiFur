@@ -15,7 +15,7 @@ The code is in [`Design/`](../../Design). Files in that folder are compiled into
 | Colour | Means | Never used for |
 |---|---|---|
 | Accent (system blue) | Can be tapped, or is chosen | Status |
-| Green | Connected, or switched on in a system toggle | Decoration |
+| Green | Connected, or switched on in a system toggle (blue on Mac, as the system draws it) | Decoration |
 | Orange | Something needs attention | Being busy or disconnected |
 | Red | A destructive action, such as Disconnect | Status |
 | Grey (secondary) | Ordinary: not connected, scanning, connecting | |
