@@ -9,17 +9,17 @@ enum WatchDestination: String, CaseIterable, Identifiable, Hashable {
 
     var title: String {
         switch self {
-        case .faces: "Faces"
-        case .status: "Status"
-        case .settings: "Settings"
+        case .faces: String(localized: "Faces", comment: "Watch row and screen title: the faces shown on the visor.")
+        case .status: String(localized: "Status", comment: "Watch row and screen title.")
+        case .settings: String(localized: "Settings", comment: "Watch row and screen title.")
         }
     }
 
     var subtitle: String {
         switch self {
-        case .faces: "Choose the active display"
-        case .status: "Temperature and connection"
-        case .settings: "Controller preferences"
+        case .faces: String(localized: "Choose the active display", comment: "Watch row subtitle. Keep it short.")
+        case .status: String(localized: "Temperature and connection", comment: "Watch row subtitle. Keep it short.")
+        case .settings: String(localized: "Controller preferences", comment: "Watch row subtitle. Keep it short.")
         }
     }
 
@@ -41,11 +41,11 @@ enum WatchSessionStatus: Equatable {
 
     var title: String {
         switch self {
-        case .activating: "Connecting to iPhone"
-        case .reachable: "iPhone Connected"
-        case .unreachable: "iPhone Unavailable"
-        case .unsupported: "Watch Connectivity Unavailable"
-        case .failed: "Connection Error"
+        case .activating: String(localized: "Connecting to iPhone", comment: "Watch headline. Keep it short.")
+        case .reachable: String(localized: "iPhone Connected", comment: "Watch headline. Keep it short.")
+        case .unreachable: String(localized: "iPhone Unavailable", comment: "Watch headline. Keep it short.")
+        case .unsupported: String(localized: "Watch Connectivity Unavailable", comment: "Watch headline. Keep it short.")
+        case .failed: String(localized: "Connection Error", comment: "Watch headline. Keep it short.")
         }
     }
 

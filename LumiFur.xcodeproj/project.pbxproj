@@ -944,7 +944,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "LumiFurWatchOS-Watch-App-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = LumiFurWatchOS;
+				INFOPLIST_KEY_CFBundleDisplayName = LumiFur;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "© 2025 Richies 3D Ltd. All rights reserved.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "LumiFur uses wrist motion to change controller faces when wrist flick control is enabled.";
 				INFOPLIST_KEY_UILaunchStoryboardName = "Launch Screen.storyboard";
@@ -976,7 +976,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "LumiFurWatchOS-Watch-App-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = LumiFurWatchOS;
+				INFOPLIST_KEY_CFBundleDisplayName = LumiFur;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "© 2025 Richies 3D Ltd. All rights reserved.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "LumiFur uses wrist motion to change controller faces when wrist flick control is enabled.";
 				INFOPLIST_KEY_UILaunchStoryboardName = "Launch Screen.storyboard";
