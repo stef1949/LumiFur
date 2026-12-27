@@ -1639,9 +1639,8 @@ extension AccessoryViewModel {
         return model
     }
 
-    /// `-LumiFurDemoUpdate uploading|completed|failed|aborted` shows that stage of a firmware update.
     private func applyDemoUpdate() {
-        switch UserDefaults.standard.string(forKey: "LumiFurDemoUpdate") {
+        switch DemoMode.updateStage {
         case "uploading":
             otaProgress = 0.63
             otaEstimatedRemainingSeconds = 95

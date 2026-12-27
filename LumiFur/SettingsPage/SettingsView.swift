@@ -67,14 +67,16 @@ struct SettingsView: View {
                     } label: {
                         SettingsLabel("About This Controller", systemImage: "info.circle.fill", color: .blue)
                     }
-                    if isControllerUpdateAvailable {
-                        Button {
-                            showOTAUpdate = true
+                    Button {
+                        showOTAUpdate = true
+                    } label: {
+                        LabeledContent {
+                            if isControllerUpdateAvailable { Text("Update available") }
                         } label: {
-                            SettingsLabel("Update Controller", systemImage: "arrow.down.circle.fill", color: .green)
+                            SettingsLabel("Firmware Update", systemImage: "arrow.down.circle.fill", color: .green)
                         }
-                        .tint(.primary)
                     }
+                    .tint(.primary)
                 }
                 ConfigSections(bleModel: bleModel)
             } else {
@@ -139,6 +141,11 @@ struct SettingsView: View {
             OnboardingView {
                 showOnboarding = false
             }
+        }
+        #endif
+        #if DEBUG
+        .onAppear {
+            if isActive, DemoMode.updateStage != nil { showOTAUpdate = true }
         }
         #endif
         .task(id: isActive) {

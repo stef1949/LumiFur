@@ -27,6 +27,10 @@ enum DemoMode: String {
 
     static let initialTab = UserDefaults.standard.string(forKey: "LumiFurDemoTab")
 
+    /// `-LumiFurDemoUpdate uploading|completed|failed|aborted` opens Firmware Update at that stage
+    /// when Settings is shown. Any other value opens it without an update running.
+    static let updateStage = UserDefaults.standard.string(forKey: "LumiFurDemoUpdate")
+
     /// `-LumiFurDemoDark YES` shows dark mode without changing the Mac's own appearance.
     static let prefersDark = UserDefaults.standard.bool(forKey: "LumiFurDemoDark")
 

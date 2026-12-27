@@ -4493,22 +4493,6 @@
         }
       }
     },
-    "Update Controller" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Controller aktualisieren"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mettre à jour le contrôleur"
-          }
-        }
-      }
-    },
     "Update Interval: %@ sec" : {
       "comment" : "The argument is a number of seconds, such as 1.5.",
       "localizations" : {
@@ -5522,6 +5506,57 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Dans les réglages, consultez les notes de version et mettez à jour le micrologiciel de votre contrôleur."
+          }
+        }
+      }
+    },
+    "Check the version" : {
+      "comment" : "Firmware update status: the version numbers can't be compared.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Version prüfen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vérifiez la version"
+          }
+        }
+      }
+    },
+    "Download %@" : {
+      "comment" : "Button. The argument is a firmware version.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ laden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Télécharger %@"
+          }
+        }
+      }
+    },
+    "LumiFur can’t tell whether the latest version is newer than yours. Compare them before you download it." : {
+      "comment" : "Firmware update.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "LumiFur kann nicht erkennen, ob die neueste Version neuer ist als deine. Vergleiche sie vor dem Laden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "LumiFur ne peut pas déterminer si la dernière version est plus récente que la vôtre. Comparez-les avant de la télécharger."
           }
         }
       }

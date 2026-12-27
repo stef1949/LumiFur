@@ -29,6 +29,7 @@ struct OTAUpdateView: View {
         .task {
             recordResult(viewModel.otaState)
             coordinator.attach(releaseViewModel: releaseViewModel)
+            coordinator.updateInstalledVersion(viewModel.firmwareVersion)
             await coordinator.refresh(usingInstalledFirmware: viewModel.firmwareVersion)
             initialCheck = false
         }
@@ -95,7 +96,7 @@ struct OTAUpdateView: View {
         switch coordinator.firmwareStatus {
         case .upToDate: return .current
         case .updateAvailable: return coordinator.canDownloadLatest ? .available : .checkFailed(nil)
-        case .unableToDetermine: return .checkFailed(nil)
+        case .unableToDetermine: return coordinator.canDownloadLatest ? .incomparable : .checkFailed(nil)
         }
     }
 
@@ -140,7 +141,7 @@ private enum FirmwareAction {
 }
 
 private enum FirmwarePhase: Equatable {
-    case checking, current, available, downloading(Double), ready(String, String?)
+    case checking, current, incomparable, available, downloading(Double), ready(String, String?)
     case installing(Double?, TimeInterval?), finished, failed(String), cancelled
     case disconnected, checkFailed(String?)
 
@@ -148,6 +149,7 @@ private enum FirmwarePhase: Equatable {
         switch self {
         case .checking: (String(localized: "Checking for updates…"), "arrow.clockwise")
         case .current: (String(localized: "Up to date"), "checkmark.circle")
+        case .incomparable: (String(localized: "Check the version"), "questionmark.circle")
         case .available: (String(localized: "Update available"), "arrow.down.circle")
         case .downloading: (String(localized: "Downloading…"), "arrow.down.circle")
         case .ready: (String(localized: "Ready to install"), "checkmark.circle")
@@ -223,6 +225,9 @@ private struct FirmwareScreen: View {
                 if !phase.installing {
                     Section {
                         Button("Check Again", systemImage: "arrow.clockwise") { perform(.check) }
+                        if phase == .current || phase == .incomparable {
+                            Button("Download \(latest)", systemImage: "arrow.down.circle") { perform(.download) }
+                        }
                         Button("Choose Firmware File", systemImage: "folder") { perform(.choose) }
                             .disabled(!connected)
                     }
@@ -309,6 +314,8 @@ private struct FirmwareScreen: View {
         case .cancelled: recovery
         case .checkFailed(let error):
             if let error { Text(verbatim: error) }
+        case .incomparable:
+            Text("LumiFur can’t tell whether the latest version is newer than yours. Compare them before you download it.")
         case .disconnected:
             Text("Connect your controller to install firmware.")
         default: EmptyView()
@@ -562,6 +569,7 @@ private func firmwarePreview(_ phase: FirmwarePhase) -> some View {
 
 #Preview("Checking") { firmwarePreview(.checking) }
 #Preview("Up to date") { firmwarePreview(.current) }
+#Preview("Can't compare") { firmwarePreview(.incomparable) }
 #Preview("Available") { firmwarePreview(.available) }
 #Preview("Downloading") { firmwarePreview(.downloading(0.42)) }
 #Preview("Ready") { firmwarePreview(.ready("firmware.bin", nil)) }
