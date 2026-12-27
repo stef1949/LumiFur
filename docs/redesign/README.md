@@ -2,7 +2,9 @@
 
 One app on iPhone, iPad, Mac and Apple Watch. The words, symbols, colours and components are shared. The layout is native to each platform.
 
-**Status:** the shared code and the dashboard are built as the example. The other screens in this spec are not redesigned yet. They wait for approval.
+**Target:** the design of iOS 27, iPadOS 27, macOS 27 and watchOS 27. Older versions keep working (iPhone and iPad from iOS 17.6) with the system's own older look.
+
+**Status:** the shared code and the dashboard were approved on 27 December 2026. The remaining screens are being built.
 
 People use LumiFur one-handed, in a hurry, in the dark or in bright light, and sometimes in the suit. Three questions come first on every platform: is the visor connected, which face is showing, and what happens if I tap this?
 
@@ -36,7 +38,7 @@ The stored raw values stay in English because the Watch and widgets read them.
 ### Readings (`Measurements.swift`)
 
 - **Signal:** Weak, Fair, Good or Strong with `cellularbars`. The dBm value is only for people who turn on signal monitoring in Advanced.
-- **Temperature:** whole degrees at a glance, in the chosen unit, with `thermometer.medium`.
+- **Temperature:** whole degrees at a glance, in the unit chosen in Settings (`TempUnit`), with `thermometer.medium`. The Watch, widgets and Live Activity get the unit with their data and use `Reading.temperature(celsius:unit:)`.
 - **Light:** always with its unit (120 lx) and `sun.max`.
 
 ### Names
@@ -58,6 +60,24 @@ Setting names, symbols and tile colours come from `ControllerSetting`.
 - **Card** (`cardBackground`): opaque, like a group in Settings.
 - **Main action** (`mainActionStyle`): one large button per screen. Liquid Glass on iOS 26 and later, bordered prominent before that.
 - **Settings row** (`SettingsLabel`): icon tile and name, with a system toggle or picker.
+
+### The 27 look
+
+| Apple's direction | What LumiFur does |
+|---|---|
+| Liquid Glass spreads out what is behind it, has a darker edge, and follows the person's own setting from clear to tinted | Uses system bars, sheets, menus and buttons, which adapt by themselves. No fixed blur, opacity or imitation glass. |
+| "Prefer the automatic scroll edge effect style" | No custom bar backgrounds, fades or gradients behind bars. |
+| "Reduce the use of toolbar backgrounds and tinted controls" | Toolbar buttons are plain. Only the one main action is filled with the accent colour. |
+| iPhone apps can be resized, and iPhone Duo has a compact outer and a regular inner display | Layout follows size classes and the space available. Never the device type, the screen size or a fixed width. |
+| Toolbars can move items into an overflow menu | Every item has a title and a symbol. Quick Controls is pinned (`topBarPinnedTrailing`) on 27. |
+| Sidebar icons follow the colour people choose | Sidebar icons have no colour of their own. |
+| Menu icons "sparingly and with purpose": all items in a group or none | The Controller and View groups all have icons. The system decides whether to show them. |
+| Launch screens look like the first screen, without logos or text | A plain background. The logo is in onboarding and About. |
+| Widgets are tinted, clear or full colour | Meaning never depends on colour. Values are in the accented group, and the system draws the background. |
+| Dynamic Island can be limited in width | Compact and minimal views fit a 28-point circle. |
+| Progress shows a real value where there is one | The firmware update shows its percentage and asks before it cancels. |
+
+Anything that needs 26 or 27 is behind `if #available`, and the older version is the plain system control. Never a hand-made copy of the new look.
 
 ### Layout, materials, motion and haptics
 
@@ -93,7 +113,7 @@ Mac and iPad share these menus. Items are disabled when they don't apply, never 
 - **Quick Controls.** System toggles instead of gradient pills, and the custom message in the same place with separate Send and Clear. Before, tapping an active message erased it.
 - **Watch dashboard.** The controller, the current face and Settings fit on the first screen. The iPhone row only appears when the iPhone can't be reached. Disconnect is last and asks first.
 
-### Planned, after approval
+### Being built
 
 | Screen | Change |
 |---|---|
@@ -109,9 +129,17 @@ Mac and iPad share these menus. Items are disabled when they don't apply, never 
 | Live Activity | Shared status. Remove symbols and chips that don't show a real state. |
 | Strobe settings | Adapt its width and use the shared control styles. |
 
+## Decisions
+
+- Apple's blue is the accent colour.
+- Only the selected face is named, above the grid. Tiles stay large.
+- The main screen is called Dashboard.
+- Message speed buttons send a speed. They don't show a current one, because the controller doesn't report it.
+- Choosing a stored controller stops a running scan, so the app can't connect to the last-used one instead.
+
 ## What must not change
 
-Bluetooth behaviour and commands, firmware update logic, saved settings, Watch messages, face values and their order, the LumiFur name, logo and app icons. The Custom editor and Fancy Mode stay hidden. Views that compare their inputs to avoid redrawing with every sensor reading must keep doing so.
+Bluetooth behaviour and commands (apart from the decision above), firmware update logic, saved settings, Watch messages, face values and their order, the LumiFur name, logo and app icons. The Custom editor and Fancy Mode stay hidden. Views that compare their inputs to avoid redrawing with every sensor reading must keep doing so.
 
 ## Looking at the screens
 
@@ -121,4 +149,4 @@ Screenshots are in [`before/`](before) and [`example/`](example).
 
 ## Apple guidance used
 
-[Materials](https://developer.apple.com/design/human-interface-guidelines/materials) · [Adopting Liquid Glass](https://developer.apple.com/documentation/technologyoverviews/adopting-liquid-glass) · [Color](https://developer.apple.com/design/human-interface-guidelines/color) · [Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars) · [Tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars) · [Sidebars](https://developer.apple.com/design/human-interface-guidelines/sidebars) · [The menu bar](https://developer.apple.com/design/human-interface-guidelines/the-menu-bar) · [Designing for watchOS](https://developer.apple.com/design/human-interface-guidelines/designing-for-watchos)
+[What's new in design](https://developer.apple.com/design/whats-new/) · [What's new in SwiftUI, 2026](https://developer.apple.com/videos/play/wwdc2026/269) · [Layout](https://developer.apple.com/design/human-interface-guidelines/layout) · [Designing for iPhone Duo](https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo) · [Scroll views](https://developer.apple.com/design/human-interface-guidelines/scroll-views) · [Menus](https://developer.apple.com/design/human-interface-guidelines/menus) · [Launching](https://developer.apple.com/design/human-interface-guidelines/launching) · [Onboarding](https://developer.apple.com/design/human-interface-guidelines/onboarding) · [Settings](https://developer.apple.com/design/human-interface-guidelines/settings) · [Progress indicators](https://developer.apple.com/design/human-interface-guidelines/progress-indicators) · [Widgets](https://developer.apple.com/design/human-interface-guidelines/widgets) · [Live Activities](https://developer.apple.com/design/human-interface-guidelines/live-activities) · [Controls](https://developer.apple.com/design/human-interface-guidelines/controls) · [Materials](https://developer.apple.com/design/human-interface-guidelines/materials) · [Adopting Liquid Glass](https://developer.apple.com/documentation/technologyoverviews/adopting-liquid-glass) · [Color](https://developer.apple.com/design/human-interface-guidelines/color) · [Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars) · [Tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars) · [Sidebars](https://developer.apple.com/design/human-interface-guidelines/sidebars) · [The menu bar](https://developer.apple.com/design/human-interface-guidelines/the-menu-bar) · [Designing for watchOS](https://developer.apple.com/design/human-interface-guidelines/designing-for-watchos)
