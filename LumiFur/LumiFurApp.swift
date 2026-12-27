@@ -107,6 +107,9 @@ struct RootView: View {
          */
         // RootView2()
         ContentView(bleModel: appContext.accessoryViewModel)
+            #if DEBUG
+            .preferredColorScheme(DemoMode.prefersDark ? .dark : nil)
+            #endif
             #if targetEnvironment(macCatalyst)
             .sheet(isPresented: $showOnboarding, onDismiss: completeOnboarding) {
                 OnboardingView(onComplete: completeOnboarding)

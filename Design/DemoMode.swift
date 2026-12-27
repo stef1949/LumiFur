@@ -27,6 +27,9 @@ enum DemoMode: String {
 
     static let initialTab = UserDefaults.standard.string(forKey: "LumiFurDemoTab")
 
+    /// `-LumiFurDemoDark YES` shows dark mode without changing the Mac's own appearance.
+    static let prefersDark = UserDefaults.standard.bool(forKey: "LumiFurDemoDark")
+
     /// Kept apart from real preferences, so a demo never changes someone's saved settings.
     static var defaults: UserDefaults {
         UserDefaults(suiteName: "com.richies3d.LumiFur.demo") ?? .standard
