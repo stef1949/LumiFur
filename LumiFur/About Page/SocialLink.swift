@@ -18,7 +18,7 @@ struct SocialLink: View {
                     .frame(width: 24, height: 24)
                     .accessibilityHidden(true)
             }
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
     }

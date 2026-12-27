@@ -228,9 +228,14 @@ private struct FirmwareScreen: View {
                     .padding(.vertical, DesignMetrics.tightSpacing)
                 }
 
-                primaryAction
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
+                if phase.installing {
+                    Button("Cancel Installation", role: .destructive) { perform(.cancel) }
+                        .frame(maxWidth: .infinity)
+                } else {
+                    primaryAction
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
+                }
 
                 if !phase.installing {
                     Section {
@@ -286,11 +291,6 @@ private struct FirmwareScreen: View {
             action("Try Again", .retry).disabled(busy)
         case .failed, .cancelled:
             action("Try Again", .retry).disabled(!connected || busy)
-        case .installing:
-            Button(role: .destructive) { perform(.cancel) } label: {
-                Text("Cancel Installation").frame(maxWidth: .infinity, minHeight: 44)
-            }
-            .buttonStyle(.borderless)
         default: EmptyView()
         }
     }
@@ -343,7 +343,6 @@ private struct FirmwareScreen: View {
         VStack(alignment: .leading, spacing: DesignMetrics.tightSpacing) {
             ProgressView(value: value)
                 .progressViewStyle(.linear)
-                .tint(.secondary)
                 .accessibilityLabel(Text(verbatim: phase.status.title))
             if let value {
                 Text(value, format: .percent.precision(.fractionLength(0)).rounded(rule: .down))

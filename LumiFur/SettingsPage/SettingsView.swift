@@ -126,7 +126,11 @@ struct SettingsView: View {
         .listStyle(.insetGrouped)
         .readableContentWidth()
         .navigationTitle("Settings")
+        #if targetEnvironment(macCatalyst)
+        .navigationBarTitleDisplayMode(.inline) // As on the Dashboard.
+        #else
         .navigationBarTitleDisplayMode(.large)
+        #endif
         .sheet(isPresented: $showOTAUpdate) {
             OTAUpdateView(viewModel: bleModel, releaseViewModel: releaseViewModel)
         }
@@ -252,6 +256,7 @@ private struct ControllerHeroSection: View {
     @ObservedObject var accessoryViewModel: AccessoryViewModel
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var isConnected: Bool { accessoryViewModel.isConnected }
 
@@ -266,9 +271,11 @@ private struct ControllerHeroSection: View {
     var body: some View {
         Section {
             VStack(spacing: 0) {
-                productImage
-                    .padding(.top, DesignMetrics.spacing)
-                    .padding(.bottom, DesignMetrics.spacing)
+                // At the largest text sizes the space goes to the status and the button.
+                if !dynamicTypeSize.isAccessibilitySize {
+                    productImage
+                        .padding(.vertical, DesignMetrics.spacing)
+                }
 
                 VStack(spacing: DesignMetrics.tightSpacing) {
                     Text(verbatim: controllerName)

@@ -434,6 +434,14 @@ struct AdvancedSettingsView: View {
     @AppStorage("rssiMonitoringEnabled") private var rssiMonitoringEnabled = false
     @AppStorage("rssiUpdateInterval") private var rssiUpdateInterval = 1.0
 
+    /// The exact value is only kept up to date while monitoring is on.
+    private var signal: String {
+        guard bleModel.isConnected else { return "—" }
+        return rssiMonitoringEnabled
+            ? "\(bleModel.signalStrength.formatted()) dBm"
+            : SignalLevel(rssi: bleModel.signalStrength).label
+    }
+
     private var face: String {
         let faces = SharedOptions.protoActionOptions
         let number = bleModel.selectedView
@@ -443,14 +451,12 @@ struct AdvancedSettingsView: View {
 
     var body: some View {
         List {
-            Section("Connection Options") {
+            Section {
                 Toggle("Auto-Reconnect", isOn: $autoReconnect)
                     .onChange(of: autoReconnect) { _, newValue in
                         bleModel.autoReconnectEnabled = newValue
                         contentLogger.debug("Auto reconnect changed to \(newValue, privacy: .public)")
                     }
-            }
-            Section {
                 Toggle("Signal Monitoring", isOn: $rssiMonitoringEnabled)
                     .onChange(of: rssiMonitoringEnabled) { _, newValue in
                         Task { @MainActor in
@@ -472,17 +478,24 @@ struct AdvancedSettingsView: View {
                         contentLogger.debug("RSSI interval changed to \(newValue, privacy: .public)")
                     }
                 }
+            } header: {
+                Text("Connection Options")
             } footer: {
                 Text("Checking the Bluetooth signal more often uses more battery power.")
             }
 
             Section("Controller") {
-                LabeledContent("Connection Status", value: bleModel.connectionState.localizedLabel)
+                LabeledContent("Connection Status") {
+                    HStack(spacing: DesignMetrics.tightSpacing) {
+                        ConnectionStatusSymbol(state: bleModel.connectionState)
+                        Text(verbatim: bleModel.connectionState.localizedLabel)
+                    }
+                }
                 LabeledContent("Face", value: bleModel.isConnected ? face : "—")
                 LabeledContent("Temperature", value: bleModel.currentTempC.map {
                     Reading.temperature(celsius: $0, unit: temperatureUnit.unit)
                 } ?? "—")
-                LabeledContent("Signal Strength", value: bleModel.isConnected ? "\(bleModel.signalStrength.formatted()) dBm" : "—")
+                LabeledContent("Signal Strength", value: signal)
             }
 
             Section {

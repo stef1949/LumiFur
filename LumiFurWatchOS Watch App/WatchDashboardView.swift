@@ -121,6 +121,7 @@ private struct ControllerStatusRow: View {
         if let temperature {
             ViewThatFits(in: .horizontal) {
                 Text(verbatim: "\(status) · \(temperature)").lineLimit(1)
+                Text(verbatim: "\(status) · \(temperature)").lineLimit(1).font(.caption2)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(verbatim: status)
                     Text(verbatim: temperature)

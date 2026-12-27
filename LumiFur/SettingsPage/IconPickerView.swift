@@ -88,14 +88,7 @@ struct AppIconPickerView: View {
                     .aspectRatio(1, contentMode: .fit)
                     .frame(maxWidth: 100)
                     .clipShape(shape)
-                    .overlay(alignment: .topLeading) {
-                        if selected {
-                            Image(systemName: "checkmark.circle.fill")
-                                .symbolRenderingMode(.palette)
-                                .foregroundStyle(Color.appAccent, Color.white)
-                                .font(.headline)
-                        }
-                    }
+                    .overlay { shape.strokeBorder(.primary.opacity(0.15)) }
                 Text(icon.displayName)
                     .font(.subheadline)
                     .multilineTextAlignment(.center)
@@ -105,6 +98,14 @@ struct AppIconPickerView: View {
             .padding(DesignMetrics.spacing)
             .foregroundStyle(selected ? Color.white : .primary)
             .background(selected ? Color.appAccent : Color(uiColor: .secondarySystemGroupedBackground), in: shape)
+            .overlay(alignment: .topLeading) {
+                if selected {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .padding(8)
+                }
+            }
             .contentShape(shape)
         }
         .buttonStyle(.plain)

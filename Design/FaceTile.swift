@@ -59,9 +59,11 @@ struct FaceTile: View, Equatable {
     #if os(watchOS)
     private let height: CGFloat = 60
     private let artworkSize: CGFloat = 28
+    private let checkmarkFont = Font.caption2 // Clear of the face on small watches.
     #else
     private let height: CGFloat = 108
     private let artworkSize: CGFloat = 44
+    private let checkmarkFont = Font.body
     #endif
 
     static func == (lhs: FaceTile, rhs: FaceTile) -> Bool {
@@ -81,7 +83,7 @@ struct FaceTile: View, Equatable {
                 .overlay(alignment: .topLeading) {
                     if isSelected {
                         Image(systemName: "checkmark.circle.fill")
-                            .font(.body.weight(.semibold))
+                            .font(checkmarkFont.weight(.semibold))
                             .padding(8)
                     }
                 }

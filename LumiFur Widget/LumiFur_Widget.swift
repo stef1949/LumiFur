@@ -105,7 +105,7 @@ struct VisorSummary {
         Label {
             Text(verbatim: temperature).monospacedDigit()
         } icon: {
-            Image(systemName: Reading.temperatureSymbol)
+            Image(systemName: Reading.temperatureSymbol).foregroundStyle(.secondary)
         }
         .widgetAccentable()
         .accessibilityLabel(Text("Temperature \(temperature)", comment: "VoiceOver reading in the chosen unit."))

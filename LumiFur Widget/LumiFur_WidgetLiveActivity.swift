@@ -39,38 +39,28 @@ struct LumiFur_WidgetLiveActivity: Widget {
             let summary = context.summary
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Group {
-                        if context.state.isConnected {
-                            IslandSymbol(summary: summary, size: 24)
-                        } else {
-                            ConnectionStatusSymbol(state: summary.status).font(.title2)
-                        }
-                    }
-                    .padding(.leading, DesignMetrics.spacing)
+                    summary.statusLabel
+                        .font(.subheadline.weight(.medium))
+                        .fixedSize()
+                        .padding(.leading, DesignMetrics.tightSpacing)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     if context.state.isConnected {
-                        Text(verbatim: summary.temperature)
-                            .font(.headline)
-                            .padding(.trailing, DesignMetrics.spacing) // Clear of the round corner.
+                        summary.temperatureLabel
+                            .font(.subheadline.weight(.medium))
+                            .fixedSize()
+                            .padding(.trailing, DesignMetrics.tightSpacing)
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    VStack(spacing: DesignMetrics.tightSpacing) {
-                        HStack {
-                            if context.state.isConnected {
-                                summary.statusLabel
-                            } else {
-                                Text(verbatim: summary.status.localizedLabel)
-                            }
-                            Spacer(minLength: DesignMetrics.tightSpacing)
-                            Text(verbatim: summary.name)
-                        }
-                        if let face = summary.face {
-                            Text(verbatim: face.accessibilityName).font(.headline)
-                        }
+                    HStack {
+                        summary.currentFace(size: 28).font(.headline)
+                        Spacer(minLength: DesignMetrics.tightSpacing)
+                        Text(verbatim: summary.name)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
                     }
-                    .font(.subheadline.weight(.medium))
+                    .padding(.horizontal, DesignMetrics.tightSpacing)
                 }
             } compactLeading: {
                 CompactIsland(summary: summary)

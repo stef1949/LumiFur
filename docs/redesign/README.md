@@ -4,7 +4,7 @@ One app on iPhone, iPad, Mac and Apple Watch. The words, symbols, colours and co
 
 **Target:** the design of iOS 27, iPadOS 27, macOS 27 and watchOS 27. Older versions keep working (iPhone and iPad from iOS 17.6) with the system's own older look.
 
-**Status:** the shared code and the dashboard were approved on 27 December 2026. The remaining screens are being built.
+**Status:** the shared code and the dashboard were approved on 27 December 2026. Every screen is built.
 
 People use LumiFur one-handed, in a hurry, in the dark or in bright light, and sometimes in the suit. Three questions come first on every platform: is the visor connected, which face is showing, and what happens if I tap this?
 
@@ -16,7 +16,7 @@ The code is in [`Design/`](../../Design). Files in that folder are compiled into
 
 | Colour | Means | Never used for |
 |---|---|---|
-| Accent (system blue) | Can be tapped, or is chosen | Status |
+| Accent (system blue) | Can be tapped, or is chosen. Also progress bars, as the system draws them | Status |
 | Green | Connected, or switched on in a system toggle (blue on Mac, as the system draws it) | Decoration |
 | Orange | Something needs attention | Being busy or disconnected |
 | Red | A destructive action, such as Disconnect | Status |

@@ -56,7 +56,6 @@ struct InfoView: View {
                 )
             }
         }
-        .environment(\.defaultMinListRowHeight, 44)
         .listStyle(.insetGrouped)
         .readableContentWidth()
         .navigationTitle("About")
