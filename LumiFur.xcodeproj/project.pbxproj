@@ -48,6 +48,7 @@
 		3580941F2E2BF0A0005DB779 /* ChartView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3580941E2E2BF0A0005DB779 /* ChartView.swift */; };
 		358151A92E16D23B003CE8A3 /* ConnectionState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 358151A82E16D236003CE8A3 /* ConnectionState.swift */; };
 		358151AB2E16FF48003CE8A3 /* AccessoryViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 358151AA2E16FF48003CE8A3 /* AccessoryViewModelTests.swift */; };
+		35F1A0012F00A00100C0D301 /* FirmwareUpdateDomainTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35F1A0022F00A00100C0D301 /* FirmwareUpdateDomainTests.swift */; };
 		3591DD802D5FB75B009A3A94 /* WatchOSConnectivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3591DD7F2D5FB753009A3A94 /* WatchOSConnectivity.swift */; };
 		35A391A22DD77A6300F60E47 /* GitHubRelease.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35D1A10F2D9A1C8A00AEC573 /* GitHubRelease.swift */; };
 		35A53A842FAD07A4004A562E /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35A53A832FAD07A4004A562E /* OnboardingView.swift */; };
@@ -170,6 +171,7 @@
 		3580941E2E2BF0A0005DB779 /* ChartView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartView.swift; sourceTree = "<group>"; };
 		358151A82E16D236003CE8A3 /* ConnectionState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionState.swift; sourceTree = "<group>"; };
 		358151AA2E16FF48003CE8A3 /* AccessoryViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessoryViewModelTests.swift; sourceTree = "<group>"; };
+		35F1A0022F00A00100C0D301 /* FirmwareUpdateDomainTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirmwareUpdateDomainTests.swift; sourceTree = "<group>"; };
 		3584279B2C8CEFE80096B1D0 /* cpuUsageData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = cpuUsageData.swift; sourceTree = "<group>"; };
 		3591DD512D5FB695009A3A94 /* LumiFurWatchOS Watch App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "LumiFurWatchOS Watch App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		3591DD602D5FB697009A3A94 /* LumiFurWatchOS Watch AppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "LumiFurWatchOS Watch AppTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -486,6 +488,7 @@
 			children = (
 				35DA3A712C8739FD0039D19D /* LumiFurTests.swift */,
 				358151AA2E16FF48003CE8A3 /* AccessoryViewModelTests.swift */,
+				35F1A0022F00A00100C0D301 /* FirmwareUpdateDomainTests.swift */,
 			);
 			path = LumiFurTests;
 			sourceTree = "<group>";
@@ -884,6 +887,7 @@
 			files = (
 				35DA3A722C8739FD0039D19D /* LumiFurTests.swift in Sources */,
 				358151AB2E16FF48003CE8A3 /* AccessoryViewModelTests.swift in Sources */,
+				35F1A0012F00A00100C0D301 /* FirmwareUpdateDomainTests.swift in Sources */,
 			);
 		};
 		35DA3A732C8739FD0039D19D /* Sources */ = {

@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UIKit
 @testable import LumiFur
 
 @Suite("Firmware Update Domain Tests")
@@ -28,6 +29,13 @@ struct FirmwareUpdateDomainTests {
             browserDownloadURL: URL(string: "https://example.com/\(name)")!,
             digest: digest
         )
+    }
+
+    @Test("Every icon in the picker is registered and has a preview")
+    @MainActor
+    func appIconsAreRegistered() {
+        #expect(Set(appIcons.compactMap(\.iconName)) == AppIcon.registeredNames)
+        for icon in appIcons { #expect(UIImage(named: icon.assetName) != nil, "\(icon.id)") }
     }
 
     @Test("SemanticVersion normalizes v-prefixed tags")
@@ -59,6 +67,50 @@ struct FirmwareUpdateDomainTests {
         #expect(nextPatch != nil)
         #expect(prerelease! < stable!)
         #expect(stable! < nextPatch!)
+    }
+
+    @Test("SemanticVersion reads tags that start with the kind of release", arguments: [
+        ("Alpha-5.0.4", "5.0.4-alpha"), ("beta-v5.1.0", "5.1.0-beta"), ("RC 6.0", "6.0.0-rc"),
+    ])
+    func semanticVersionReadsLeadingWord(tag: String, expected: String) {
+        #expect(SemanticVersion.parse(tag)?.displayString == expected)
+    }
+
+    @Test("Alpha firmware is only offered to people who asked for it")
+    func alphaFirmwareIsOptIn() {
+        let releases = [
+            GitHubRelease(id: 1, tagName: "5.0.2", name: nil, body: nil, publishedAt: .now),
+            GitHubRelease(id: 2, tagName: "Alpha-5.0.4", name: nil, body: nil, publishedAt: .now),
+            GitHubRelease(id: 3, tagName: "5.0.3", name: nil, body: nil, publishedAt: .now, prerelease: true),
+        ]
+
+        #expect(releases.latestFirmware(includingAlpha: false)?.tagName == "5.0.2")
+        #expect(releases.latestFirmware(includingAlpha: true)?.tagName == "Alpha-5.0.4")
+
+        let withStable = releases + [GitHubRelease(id: 4, tagName: "5.0.4", name: nil, body: nil, publishedAt: .now)]
+        #expect(withStable.latestFirmware(includingAlpha: true)?.tagName == "5.0.4")
+        #expect([releases[1]].latestFirmware(includingAlpha: false) == nil)
+    }
+
+    @Test("GitHub's pre-release mark is read, and may be missing")
+    func prereleaseMarkIsDecoded() throws {
+        func release(_ extra: String) throws -> GitHubRelease {
+            let decoder = JSONDecoder()
+            decoder.dateDecodingStrategy = .iso8601
+            return try decoder.decode(GitHubRelease.self, from: Data(#"{"id":1,"tag_name":"5.0.3","published_at":"2026-09-10T14:49:29Z","assets":[]\#(extra)}"#.utf8))
+        }
+
+        #expect(try release(#","prerelease":true"#).isAlpha)
+        #expect(try !release(#","prerelease":false"#).isAlpha)
+        #expect(try !release("").isAlpha)
+    }
+
+    @Test("A download that doesn't match its checksum is refused")
+    func mismatchedDownloadIsRefused() throws {
+        let asset = makeAsset(id: 5, name: "firmware.bin", digest: "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+
+        try GitHubService.verify(Data("abc".utf8), against: asset)
+        #expect(throws: NetworkError.self) { try GitHubService.verify(Data("abd".utf8), against: asset) }
     }
 
     @Test("Preferred firmware asset picks firmware.bin when present")

@@ -112,8 +112,8 @@ Mac and iPad share these menus. Items are disabled when they don't apply, never 
 - **Watch dashboard.** The controller, the current face and Settings fit on the first screen. The iPhone row only appears when the iPhone can't be reached. Disconnect is last and asks first.
 - **Settings.** Controller, its settings, then the app's own. Status is shown once. Lists keep a readable width in wide windows but scroll anywhere. Temperature Units works without a controller. Firmware Update is always listed while connected.
 - **Advanced.** The same words as elsewhere. "Reconnect Device" is gone: it really scanned, and Scan and Disconnect are one level up.
-- **Firmware update.** One screen with one next step: check, download, install, finish. Failed and cancelled updates say what to do. An error from the controller replaces "Upload complete". Cancelling asks first.
-- **App icon.** The same selection style as the faces.
+- **Firmware update.** One screen with one next step: check, download, install, finish. Failed and cancelled updates say what to do. An error from the controller replaces "Upload complete". Cancelling asks first. Alpha versions are only offered after turning on Alpha Firmware on this screen. A download that doesn't match its checksum on GitHub can't be installed.
+- **App icon.** The same selection style as the faces. Not shown on the Mac, where Xcode registers no alternate icons.
 - **Onboarding.** Native pages in light and dark mode, with Back from the second page and text that can grow. It has its own page dot colours, because the system's current dot can't be seen in light mode.
 - **What's New and release notes.** One view for all notes, with loading, error and retry. The same main button and a standard Close.
 - **About.** System rows for version, privacy, credits and links. The marketing paragraph and feature list are gone.
@@ -132,7 +132,7 @@ Mac and iPad share these menus. Items are disabled when they don't apply, never 
 
 ## What must not change
 
-Bluetooth behaviour and commands (apart from the decision above), firmware update logic, saved settings, Watch messages, face values and their order, the LumiFur name, logo and app icons. The Custom editor and Fancy Mode stay hidden. Views that compare their inputs to avoid redrawing with every sensor reading must keep doing so.
+Bluetooth behaviour and commands (apart from the decision above), firmware update logic (apart from Alpha Firmware), saved settings, Watch messages, face values and their order, the LumiFur name, logo and app icon artwork. The Custom editor and Fancy Mode stay hidden. Views that compare their inputs to avoid redrawing with every sensor reading must keep doing so.
 
 ## Looking at the screens
 

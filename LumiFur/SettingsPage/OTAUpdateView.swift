@@ -13,6 +13,7 @@ struct OTAUpdateView: View {
     @State private var retry: FirmwareAction = .check
     @State private var downloadedAsset: GitHubReleaseAsset?
     @State private var initialCheck = true
+    @AppStorage(AlphaFirmware.storageKey) private var receivesAlphaFirmware = false
 
     var body: some View {
         FirmwareScreen(
@@ -23,6 +24,7 @@ struct OTAUpdateView: View {
             busy: coordinator.isBusy,
             release: coordinator.selectedRelease,
             asset: coordinator.selectedAsset,
+            receivesAlpha: $receivesAlphaFirmware,
             perform: perform
         )
         .interactiveDismissDisabled(viewModel.otaState.isActive)
@@ -30,7 +32,7 @@ struct OTAUpdateView: View {
             #if DEBUG
             if DemoMode.updateStage != nil { recordResult(viewModel.otaState) }
             #endif
-            coordinator.attach(releaseViewModel: releaseViewModel)
+            coordinator.attach(releaseViewModel: releaseViewModel, includingAlpha: receivesAlphaFirmware)
             coordinator.updateInstalledVersion(viewModel.firmwareVersion)
             await coordinator.refresh(usingInstalledFirmware: viewModel.firmwareVersion)
             initialCheck = false
@@ -40,6 +42,11 @@ struct OTAUpdateView: View {
         }
         .onChange(of: releaseViewModel.controllerReleases) {
             coordinator.refreshSelection(usingInstalledFirmware: viewModel.firmwareVersion)
+        }
+        .onChange(of: receivesAlphaFirmware) { _, includingAlpha in
+            uploadResult = nil
+            retry = .check
+            coordinator.setIncludesAlpha(includingAlpha, installedFirmware: viewModel.firmwareVersion)
         }
         .onReceive(viewModel.$otaState.dropFirst(), perform: recordResult)
         .onReceive(viewModel.$otaControllerError.dropFirst()) { error in
@@ -207,6 +214,7 @@ private struct FirmwareScreen: View {
     var busy = false
     var release: GitHubRelease?
     var asset: GitHubReleaseAsset?
+    @Binding var receivesAlpha: Bool
     let perform: (FirmwareAction) -> Void
 
     var body: some View {
@@ -247,6 +255,13 @@ private struct FirmwareScreen: View {
                             .disabled(!connected)
                     }
                     .disabled(busy || phase.waiting)
+
+                    Section {
+                        Toggle("Alpha Firmware", isOn: $receivesAlpha)
+                            .disabled(busy || phase.waiting)
+                    } footer: {
+                        Text("Get early versions before everyone else. They may have problems. To go back, turn this off and download the latest stable version.")
+                    }
                 }
 
                 Section("Release Notes") {
@@ -404,10 +419,19 @@ private final class FirmwareUpdateCoordinator: ObservableObject {
     var canDownloadLatest: Bool { selectedRelease != nil && selectedAsset != nil }
 
     private var releaseViewModel: ReleaseViewModel?
+    private var includesAlpha = false
     private let firmwareService = GitHubService(owner: "stef1949", repo: "LumiFur_Controller")
 
-    func attach(releaseViewModel: ReleaseViewModel) {
+    func attach(releaseViewModel: ReleaseViewModel, includingAlpha: Bool) {
         self.releaseViewModel = releaseViewModel
+        includesAlpha = includingAlpha
+    }
+
+    /// Offers the right release at once; the list on hand already has both kinds.
+    func setIncludesAlpha(_ includesAlpha: Bool, installedFirmware: String) {
+        self.includesAlpha = includesAlpha
+        if releaseViewModel?.controllerReleases.isEmpty == false { lastError = nil }
+        refreshSelection(usingInstalledFirmware: installedFirmware)
     }
 
     func consumeDownloadedFirmwareData() -> Data? {
@@ -438,16 +462,7 @@ private final class FirmwareUpdateCoordinator: ObservableObject {
         updateInstalledVersion(installedVersion)
 
         let releases = releaseViewModel?.controllerReleases ?? []
-        selectedRelease = releases.max { lhs, rhs in
-            let lhsVersion = lhs.semanticVersion
-            let rhsVersion = rhs.semanticVersion
-            switch (lhsVersion, rhsVersion) {
-            case let (left?, right?):
-                return left < right
-            default:
-                return lhs.publishedAt < rhs.publishedAt
-            }
-        }
+        selectedRelease = releases.latestFirmware(includingAlpha: includesAlpha)
 
         selectedAsset = selectedRelease?.preferredFirmwareAsset
         latestVersionDisplay = selectedRelease
@@ -495,13 +510,9 @@ private final class FirmwareUpdateCoordinator: ObservableObject {
 
             downloadedFirmwareData = data
             downloadedAssetName = asset.name
-            if let expectedDigest = asset.expectedSHA256Digest {
-                let actualDigest = GitHubService.sha256Hex(of: data)
-                downloadIntegrityMessage = actualDigest == expectedDigest
-                    ? String(localized: "Checksum verified against \(String(expectedDigest.prefix(12)))…", comment: "The argument is the start of a SHA-256 checksum.")
-                    : String(localized: "This file doesn’t match the checksum on GitHub. Download it again before you install it.")
-            } else {
-                downloadIntegrityMessage = nil
+            // A file that doesn't match has already been refused by the download.
+            downloadIntegrityMessage = asset.expectedSHA256Digest.map {
+                String(localized: "Checksum verified against \(String($0.prefix(12)))…", comment: "The argument is the start of a SHA-256 checksum.")
             }
         } catch let error as NetworkError {
             lastError = error.localizedDescription
@@ -574,6 +585,7 @@ private func firmwarePreview(_ phase: FirmwarePhase) -> some View {
         installed: "2.1.0",
         latest: phase == .current ? "2.1.0" : "2.2.0",
         connected: phase != .disconnected,
+        receivesAlpha: .constant(false),
         perform: { _ in }
     )
 }

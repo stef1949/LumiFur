@@ -42,6 +42,23 @@
         }
       }
     },
+    "Alpha Firmware" : {
+      "comment" : "Switch that offers early, less tested firmware versions.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Alpha-Firmware"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Firmware alpha"
+          }
+        }
+      }
+    },
     "Clear" : {
       "comment" : "Button that empties the custom message field and removes the message from the visor. One short word.",
       "localizations" : {
@@ -106,6 +123,22 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Visages"
+          }
+        }
+      }
+    },
+    "Get early versions before everyone else. They may have problems. To go back, turn this off and download the latest stable version." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Erhalte frühe Versionen vor allen anderen. Sie können Probleme haben. Um zurückzukehren, schalte dies aus und lade die neueste stabile Version."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Recevez les versions préliminaires avant tout le monde. Elles peuvent présenter des problèmes. Pour revenir en arrière, désactivez cette option et téléchargez la dernière version stable."
           }
         }
       }
@@ -242,6 +275,22 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Afficher les commandes rapides"
+          }
+        }
+      }
+    },
+    "This file doesn’t match the checksum on GitHub, so it can’t be installed. Download it again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Diese Datei stimmt nicht mit der Prüfsumme auf GitHub überein und kann deshalb nicht installiert werden. Lade sie erneut."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ce fichier ne correspond pas à la somme de contrôle indiquée sur GitHub et ne peut donc pas être installé. Téléchargez-le à nouveau."
           }
         }
       }
@@ -1827,28 +1876,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "OK"
-          }
-        }
-      }
-    },
-    "Downloaded firmware failed checksum verification. Expected SHA-256 %@, got %@." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Die Prüfsumme der geladenen Firmware stimmt nicht. SHA-256 erwartet: %1$@, erhalten: %2$@."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Downloaded firmware failed checksum verification. Expected SHA-256 %1$@, got %2$@."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "La somme de contrôle du firmware téléchargé est incorrecte. SHA-256 attendu : %1$@, obtenu : %2$@."
           }
         }
       }
@@ -5595,23 +5622,6 @@
         }
       }
     },
-    "This file doesn’t match the checksum on GitHub. Download it again before you install it." : {
-      "comment" : "Firmware update warning.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Diese Datei stimmt nicht mit der Prüfsumme auf GitHub überein. Lade sie erneut, bevor du sie installierst."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ce fichier ne correspond pas à la somme de contrôle sur GitHub. Téléchargez-le à nouveau avant de l’installer."
-          }
-        }
-      }
-    },
     "No controllers found. Check that yours is on and nearby." : {
       "comment" : "Shown in Settings after a scan.",
       "localizations" : {
@@ -5625,6 +5635,22 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Aucun contrôleur trouvé. Vérifiez que le vôtre est allumé et à proximité."
+          }
+        }
+      }
+    },
+    "GitHub has had too many requests from this network. Try again in an hour." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "GitHub hat zu viele Anfragen aus diesem Netzwerk erhalten. Versuche es in einer Stunde erneut."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "GitHub a reçu trop de requêtes depuis ce réseau. Réessayez dans une heure."
           }
         }
       }

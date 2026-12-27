@@ -20,6 +20,7 @@ struct SettingsView: View {
     @State private var showOTAUpdate = false
 
     @AppStorage(TempUnit.storageKey) private var temperatureUnit: TempUnit = .celsius
+    @AppStorage(AlphaFirmware.storageKey) private var receivesAlphaFirmware = false
 
     let isActive: Bool
 
@@ -103,7 +104,7 @@ struct SettingsView: View {
                     SettingsLabel("Temperature Units", systemImage: Reading.temperatureSymbol, color: .red)
                 }
                 .pickerStyle(.menu)
-                AppIconRow()
+                if AppIcon.canChange { AppIconRow() }
                 Button {
                     showOnboarding = true
                 } label: {
@@ -158,9 +159,10 @@ struct SettingsView: View {
         }
     }
 
-    /// True when the newest controller release on GitHub is newer than the connected firmware.
+    /// True when the newest controller release this person is offered is newer than the connected firmware.
     private var isControllerUpdateAvailable: Bool {
-        guard let latest = releaseViewModel.latestControllerRelease?.semanticVersion,
+        guard let latest = releaseViewModel.controllerReleases
+            .latestFirmware(includingAlpha: receivesAlphaFirmware)?.semanticVersion,
               let installed = SemanticVersion.parse(bleModel.firmwareVersion) else {
             return false
         }
@@ -213,6 +215,7 @@ struct SettingsView: View {
     @MainActor
     private func resetAdvancedPreferences() {
         temperatureUnit = .celsius
+        receivesAlphaFirmware = false
 
         _ = bleModel.resetConfigurationToDefaults(syncToDevice: bleModel.isConnected)
         _ = bleModel.updateCustomMessage("", syncToDevice: bleModel.isConnected)

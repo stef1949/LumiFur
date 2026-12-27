@@ -12,6 +12,7 @@ struct GitHubRelease: Codable, Identifiable, Hashable {
     let body: String?
     let publishedAt: Date
     let assets: [GitHubReleaseAsset]
+    private let prerelease: Bool?
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -20,6 +21,7 @@ struct GitHubRelease: Codable, Identifiable, Hashable {
         case body
         case publishedAt = "published_at"
         case assets
+        case prerelease
     }
 
     init(
@@ -28,7 +30,8 @@ struct GitHubRelease: Codable, Identifiable, Hashable {
         name: String?,
         body: String?,
         publishedAt: Date,
-        assets: [GitHubReleaseAsset] = []
+        assets: [GitHubReleaseAsset] = [],
+        prerelease: Bool = false
     ) {
         self.id = id
         self.tagName = tagName
@@ -36,6 +39,12 @@ struct GitHubRelease: Codable, Identifiable, Hashable {
         self.body = body
         self.publishedAt = publishedAt
         self.assets = assets
+        self.prerelease = prerelease
+    }
+
+    /// Early firmware, marked as a pre-release on GitHub or in its version ("Alpha-5.0.4", "5.0.4-beta").
+    var isAlpha: Bool {
+        prerelease == true || semanticVersion?.prerelease != nil
     }
 
     // Computed property for a user-facing release name.
@@ -58,6 +67,20 @@ struct GitHubRelease: Codable, Identifiable, Hashable {
 
         return assets.first(where: { $0.name.lowercased().hasSuffix(".bin") })
     }
+}
+
+extension [GitHubRelease] {
+    /// The firmware to offer. Alpha versions are only offered to people who asked for them.
+    func latestFirmware(includingAlpha: Bool) -> GitHubRelease? {
+        let offered = filter { includingAlpha || !$0.isAlpha }
+        let versioned = offered.compactMap { release in release.semanticVersion.map { (release, $0) } }
+        return versioned.max { $0.1 < $1.1 }?.0 ?? offered.max { $0.publishedAt < $1.publishedAt }
+    }
+}
+
+/// Whether the person has chosen to receive alpha firmware.
+enum AlphaFirmware {
+    static let storageKey = "receivesAlphaFirmware"
 }
 
 struct GitHubReleaseAsset: Codable, Identifiable, Hashable {
@@ -123,8 +146,13 @@ struct SemanticVersion: Comparable, Hashable, Sendable {
     static func parse(_ raw: String?) -> SemanticVersion? {
         guard let raw else { return nil }
 
-        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        var trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
+
+        // Controller releases also put the word first: "Alpha-5.0.4" is 5.0.4-alpha.
+        if let match = trimmed.firstMatch(of: /^(?i)(alpha|beta|rc)[-. ]?v?(\d+(?:\.\d+)*)$/) {
+            trimmed = "\(match.2)-\(match.1.lowercased())"
+        }
 
         let withoutPrefix = trimmed.lowercased().hasPrefix("v") ? String(trimmed.dropFirst()) : trimmed
         let withoutBuild = withoutPrefix.split(separator: "+", maxSplits: 1, omittingEmptySubsequences: false)
@@ -184,13 +212,15 @@ enum NetworkError: Error, LocalizedError {
         switch self {
         case .invalidURL:
             return String(localized: "The URL provided was invalid.")
+        case .serverError(403, _), .serverError(429, _):
+            return String(localized: "GitHub has had too many requests from this network. Try again in an hour.")
         case .serverError(let code, let response):
             let details = response ?? String(localized: "No additional details.", comment: "Shown as the details of a server error.")
             return String(localized: "The server returned an error. Status Code: \(code). Details: \(details)", comment: "The first argument is an HTTP status code. The second is the server's own text.")
         case .decodingFailed(let error):
             return String(localized: "Failed to decode the server response: \(error.localizedDescription)")
-        case .integrityCheckFailed(let expected, let actual):
-            return String(localized: "Downloaded firmware failed checksum verification. Expected SHA-256 \(expected), got \(actual).")
+        case .integrityCheckFailed:
+            return String(localized: "This file doesn’t match the checksum on GitHub, so it can’t be installed. Download it again.")
         case .other(let error):
             return String(localized: "An unexpected error occurred: \(error.localizedDescription)")
         }
@@ -265,14 +295,17 @@ final class GitHubService {
             throw NetworkError.serverError(statusCode: httpResponse.statusCode, response: responseBody)
         }
 
-        if let expectedDigest = asset.expectedSHA256Digest {
-            let actualDigest = Self.sha256Hex(of: data)
-            guard actualDigest == expectedDigest else {
-                throw NetworkError.integrityCheckFailed(expected: expectedDigest, actual: actualDigest)
-            }
-        }
-
+        try Self.verify(data, against: asset)
         return data
+    }
+
+    /// Throws when the file isn't the one GitHub published, so it never reaches the installer.
+    static func verify(_ data: Data, against asset: GitHubReleaseAsset) throws {
+        guard let expected = asset.expectedSHA256Digest else { return }
+        let actual = sha256Hex(of: data)
+        guard actual == expected else {
+            throw NetworkError.integrityCheckFailed(expected: expected, actual: actual)
+        }
     }
     
     // MARK: - Private Helpers
