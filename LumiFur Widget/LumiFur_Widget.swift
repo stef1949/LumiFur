@@ -36,7 +36,10 @@ struct Provider: TimelineProvider {
             date: Date(),
             connectionStatus: snapshot.connectionStatus,
             controllerName: snapshot.controllerName,
-            temperature: snapshot.temperatureText,
+            // Format the number here so it follows the widget's locale. The stored text is
+            // only a fallback for when there are no readings.
+            temperature: snapshot.temperatureHistory.last.map { TemperatureData.celsiusText($0.temperature) }
+                ?? snapshot.temperatureText,
             signalStrength: snapshot.signalStrength,
             selectedView: snapshot.selectedView,
             isConnected: snapshot.isConnected,
@@ -55,6 +58,11 @@ struct LumiFurEntry: TimelineEntry {
     let selectedView: Int
     let isConnected: Bool
     let temperatureHistory: [TemperatureData]
+
+    /// `connectionStatus` holds a stored raw value. This is the text to show for it.
+    var connectionLabel: String {
+        ConnectionState.localizedLabel(forRawStatus: connectionStatus)
+    }
     
     // Placeholder data for previews and initial loading
     static var placeholder: LumiFurEntry {
@@ -67,11 +75,11 @@ struct LumiFurEntry: TimelineEntry {
             return TemperatureData(timestamp: timestamp, temperature: temperature) // <-- Use TemperatureData init
                     }.reversed()
         
-        return LumiFurEntry(date: Date(), connectionStatus: "Connecting...", controllerName: "LumiFur Device", temperature: "---°C", signalStrength: -75, selectedView: 1, isConnected: false, temperatureHistory: placeholderHistory)
+        return LumiFurEntry(date: Date(), connectionStatus: ConnectionState.connecting.rawValue, controllerName: String(localized: "LumiFur Device", comment: "Sample controller name, shown while the widget loads."), temperature: "---°C", signalStrength: -75, selectedView: 1, isConnected: false, temperatureHistory: placeholderHistory)
     }
     // Sample data for snapshots (Unchanged)
     static var sample: LumiFurEntry {
-        LumiFurEntry(date: Date(), connectionStatus: "Connected", controllerName: "LF-052618", temperature: "24.5°C", signalStrength: -60, selectedView: 3, isConnected: true, temperatureHistory: [
+        LumiFurEntry(date: Date(), connectionStatus: ConnectionState.connected.rawValue, controllerName: "LF-052618", temperature: TemperatureData.celsiusText(24.5), signalStrength: -60, selectedView: 3, isConnected: true, temperatureHistory: [
             .init(timestamp: Date().addingTimeInterval(-7200), temperature: 18.0),
                         .init(timestamp: Date().addingTimeInterval(-5400), temperature: 19.5),
                         .init(timestamp: Date().addingTimeInterval(-3600), temperature: 22.0),
@@ -115,7 +123,7 @@ struct SmallWidgetView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Label {
-                Text(entry.connectionStatus)
+                Text(verbatim: entry.connectionLabel)
                     .font(.caption)
                     .foregroundColor(entry.isConnected ? .primary : .gray)
             } icon: {
@@ -124,7 +132,7 @@ struct SmallWidgetView: View {
                     .frame(width:10)
             }
             
-            Text(entry.controllerName ?? "No Controller")
+            Text(verbatim: entry.controllerName ?? String(localized: "No Controller", comment: "Small widget: no controller is connected. One short line."))
                 .font(.footnote)
                 .lineLimit(1)
                 .foregroundColor(entry.isConnected ? .primary : .secondary)
@@ -173,7 +181,7 @@ struct MediumWidgetView: View {
             // Left Column (Status)
             VStack(alignment: .leading, spacing: 4) {
                 Label {
-                    Text(entry.connectionStatus)
+                    Text(verbatim: entry.connectionLabel)
                         .font(.headline)
                         .foregroundColor(entry.isConnected ? .primary : .secondary)
                         .offset(x: -6)
@@ -184,7 +192,7 @@ struct MediumWidgetView: View {
                         .imageScale(.large)
                 }
                 
-                Text(entry.controllerName ?? "No Controller Connected")
+                Text(verbatim: entry.controllerName ?? String(localized: "No Controller Connected", comment: "Widget: shown instead of the controller's name. One line."))
                     .font(.subheadline)
                     .foregroundColor(.secondary)
                     .lineLimit(1)
@@ -251,11 +259,11 @@ struct LargeWidgetView: View {
                     Image(systemName: entry.isConnected ? "link.circle.fill" : "link.circle")
                         .foregroundColor(entry.isConnected ? .green : .gray)
                         .imageScale(.large)
-                    Text(entry.connectionStatus)
+                    Text(verbatim: entry.connectionLabel)
                         .font(.headline)
                         .foregroundColor(entry.isConnected ? .primary : .secondary)
                 }
-                Text(entry.controllerName ?? "No Controller Connected")
+                Text(verbatim: entry.controllerName ?? String(localized: "No Controller Connected", comment: "Widget: shown instead of the controller's name. One line."))
                     .font(.subheadline)
                     .foregroundColor(.secondary)
                     .lineLimit(1)
@@ -283,7 +291,7 @@ struct LargeWidgetView: View {
                     AxisMarks(values: .automatic) { axisValue in
                         AxisValueLabel() {
                             if let tempValue = axisValue.as(Double.self) {
-                                Text(String(format: "%.1f°C", tempValue))
+                                Text(verbatim: TemperatureData.celsiusText(tempValue))
                                     .font(.caption2)
                             }
                         }
@@ -294,7 +302,7 @@ struct LargeWidgetView: View {
                         AxisGridLine()
                         AxisValueLabel {
                             if let temp = value.as(Double.self) {
-                                Text(String(format: "%.0f°", temp)) // Format as integer degree
+                                Text(verbatim: temp.formatted(.number.precision(.fractionLength(0))) + "°") // Format as integer degree
                             }
                         }
                     }
@@ -364,7 +372,7 @@ struct LargeWidgetView: View {
  Image(systemName: entry.isConnected ? "link.circle.fill" : "link.circle")
  .foregroundColor(entry.isConnected ? .green : .gray)
  .imageScale(.large)
- Text(entry.connectionStatus)
+ Text(verbatim: entry.connectionLabel)
  .font(.headline)
  .foregroundColor(entry.isConnected ? .primary : .secondary)
  }

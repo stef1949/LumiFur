@@ -119,7 +119,7 @@ struct LumiFur_WidgetLiveActivity: Widget {
                             .frame(maxWidth: .infinity, alignment: .trailing)
                             .font(.system(.callout, weight: .semibold))
                             .padding(.leading, 10)
-                        Text("LF-052618")
+                        Text(verbatim: context.attributes.name)
                             .matchedGeometryEffect(id: "Device Name", in: animationNamespace)
                             .frame(maxWidth: .infinity, alignment: .trailing)
                             .clipped()
@@ -307,7 +307,7 @@ struct LumiFur_WidgetLiveActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     VStack(){
-                        Text("LF-052618")
+                        Text(verbatim: context.attributes.name)
                             .matchedGeometryEffect(id: "Device Name", in: animationNamespace)
                             .clipped()
                             .font(.system(.caption, weight: .medium))
@@ -341,7 +341,7 @@ struct LumiFur_WidgetLiveActivity: Widget {
                                 AxisMarks(values: .automatic) { axisValue in
                                     AxisValueLabel() {
                                         if let tempValue = axisValue.as(Double.self) {
-                                            Text(String(format: "%.1f°C", tempValue))
+                                            Text(verbatim: TemperatureData.celsiusText(tempValue))
                                                 .font(.caption2)
                                         }
                                     }
@@ -352,7 +352,7 @@ struct LumiFur_WidgetLiveActivity: Widget {
                                 AxisMarks(position: .leading, values: .automatic) { axisValue in
                                     AxisValueLabel {
                                         if let tempValue = axisValue.as(Double.self) {
-                                            Text(String(tempValue))
+                                            Text(verbatim: tempValue.formatted())
                                                 .font(.caption2)
                                         }
                                     }
