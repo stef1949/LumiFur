@@ -22,6 +22,7 @@ struct ControllerStatusCard<Chart: View>: View {
     @ViewBuilder let chart: () -> Chart
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage("rssiMonitoringEnabled") private var showsExactSignal = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignMetrics.spacing) {
@@ -59,6 +60,7 @@ struct ControllerStatusCard<Chart: View>: View {
         }
         parts.append(String(localized: "Light \(Reading.light(lux: summary.lux))", comment: "Ambient light, read by VoiceOver. The argument is a formatted value, such as 120 lx."))
         parts.append(SignalLevel(rssi: summary.rssi).spokenLabel)
+        if showsExactSignal { parts.append("\(summary.rssi.formatted()) dBm") }
         return Text(verbatim: parts.joined(separator: ", "))
     }
 }

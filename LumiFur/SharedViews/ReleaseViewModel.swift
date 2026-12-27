@@ -19,6 +19,8 @@ final class ReleaseViewModel: ObservableObject {
     
     private let appReleaseService: GitHubService
     private let controllerReleaseService: GitHubService
+    private var appLoad: Task<Void, Never>?
+    private var controllerLoad: Task<Void, Never>?
 
     // MARK: - Initialization
 
@@ -32,39 +34,38 @@ final class ReleaseViewModel: ObservableObject {
     
     // MARK: - Public Methods
 
-    /// Asynchronously loads releases for the app repository.
+    /// Each load runs in its own task: closing or switching a screen doesn't show up as a failed
+    /// load, and a second caller waits for the load that is already running.
     func loadAppReleases() async {
-        guard !isLoadingAppReleases else { return }
-        isLoadingAppReleases = true
-        appReleaseError = nil
-        // defer ensures the loading flag is reset when the function exits.
-        defer { isLoadingAppReleases = false }
-
-        let result = await fetchReleases(from: appReleaseService)
-        
-        switch result {
-        case .success(let releases):
-            self.appReleases = releases
-        case .failure(let error):
-            self.appReleaseError = error
+        if let appLoad { return await appLoad.value }
+        let load = Task {
+            isLoadingAppReleases = true
+            appReleaseError = nil
+            switch await fetchReleases(from: appReleaseService) {
+            case .success(let releases): appReleases = releases
+            case .failure(let error): appReleaseError = error
+            }
+            isLoadingAppReleases = false
+            appLoad = nil
         }
+        appLoad = load
+        await load.value
     }
 
-    /// Asynchronously loads releases for the controller repository.
     func loadControllerReleases() async {
-        guard !isLoadingControllerReleases else { return }
-        isLoadingControllerReleases = true
-        controllerReleaseError = nil
-        defer { isLoadingControllerReleases = false }
-        
-        let result = await fetchReleases(from: controllerReleaseService)
-
-        switch result {
-        case .success(let releases):
-            self.controllerReleases = releases
-        case .failure(let error):
-            self.controllerReleaseError = error
+        if let controllerLoad { return await controllerLoad.value }
+        let load = Task {
+            isLoadingControllerReleases = true
+            controllerReleaseError = nil
+            switch await fetchReleases(from: controllerReleaseService) {
+            case .success(let releases): controllerReleases = releases
+            case .failure(let error): controllerReleaseError = error
+            }
+            isLoadingControllerReleases = false
+            controllerLoad = nil
         }
+        controllerLoad = load
+        await load.value
     }
 
     func loadControllerReleasesIfNeeded() async {
@@ -92,8 +93,7 @@ final class ReleaseViewModel: ObservableObject {
     /// This removes all direct state mutation, fixing the compiler errors.
     private func fetchReleases(from service: GitHubService) async -> Result<[GitHubRelease], NetworkError> {
         do {
-            // Its own task, so closing or switching a screen doesn't show up as a failed load.
-            let releases = try await Task { try await service.fetchReleases() }.value
+            let releases = try await service.fetchReleases()
             return .success(releases)
         } catch let networkError as NetworkError {
             // If it's already a NetworkError, pass it along.

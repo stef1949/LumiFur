@@ -284,4 +284,14 @@ struct ScrollSpeedTests {
         #expect(CustomMessageSection.speeds[position - 1] == value)
         #expect(AccessoryCommandEncoder.scrollSpeed(value) == Data([0x02, value]))
     }
+
+    @Test func controllerUpdateErrorsAreToldApartFromAborts() {
+        let error = AccessoryNotificationParser.otaResponse(from: Data([0xFF, 0x02]))
+        let aborted = AccessoryNotificationParser.otaResponse(from: Data([0x04, 0x00]))
+        let complete = AccessoryNotificationParser.otaResponse(from: Data([0x03, 0x00]))
+
+        #expect(error?.isError == true)
+        #expect(aborted?.isError == false)
+        #expect(complete?.isError == false)
+    }
 }

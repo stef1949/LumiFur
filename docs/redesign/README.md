@@ -118,7 +118,7 @@ Mac and iPad share these menus. Items are disabled when they don't apply, never 
 | Screen | Change |
 |---|---|
 | Settings | Remove status that is shown twice. Keep rows at a readable width on iPad and Mac. Keep Temperature Units available without a controller. |
-| Advanced | The same words as elsewhere. Disconnect asks first. "Reconnect Device" really scans, so rename it. |
+| Advanced | The same words as elsewhere. Disconnect asks first. "Reconnect Device" is gone: it really scanned, and Scan is on the first Settings screen. |
 | Firmware update | One clear flow from review to finish. Show failed and cancelled updates. Add Done. No change to the update logic. |
 | Icon picker | Shared selection style. |
 | Onboarding | Follow light and dark mode. No Back on the first page. Margins around the button. Text that can grow. |

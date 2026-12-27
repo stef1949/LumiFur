@@ -233,6 +233,9 @@ final class AccessoryViewModel: ObservableObject {
     @Published var otaProgress = 0.0
     @Published private(set) var otaEstimatedRemainingSeconds: TimeInterval?
     @Published private(set) var otaState: OTAState = .idle
+    /// What the controller said went wrong in the current update. Only for showing: it can arrive
+    /// after the upload is complete, and `otaState` goes back to idle when it does.
+    @Published private(set) var otaControllerError: String?
     @Published var autoBrightness = true
     @Published var staticColorEnabled = false
     @Published var mouthBrightnessOverrideEnabled = true
@@ -1019,6 +1022,7 @@ final class AccessoryViewModel: ObservableObject {
 
         otaTask?.cancel()
         otaGeneration &+= 1
+        otaControllerError = nil
         otaInProgress = true
         otaEstimatedRemainingSeconds = nil
         transitionOTAState(to: .preparing)
@@ -1175,6 +1179,9 @@ final class AccessoryViewModel: ObservableObject {
         case .otaResponseUpdated(let response):
             if !response.statusMessage.isEmpty {
                 otaStatusMessage = response.statusMessage
+            }
+            if response.isError {
+                otaControllerError = response.statusMessage
             }
             if response.resetsProgress {
                 transitionOTAState(to: .idle)

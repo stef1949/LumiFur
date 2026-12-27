@@ -200,7 +200,8 @@ struct SettingsView: View {
         if releaseViewModel.controllerReleases.isEmpty {
             await releaseViewModel.loadControllerReleases()
         }
-        if bleModel.isBluetoothReady, !bleModel.isConnected, !bleModel.isScanning {
+        // Don't scan over a controller someone has just chosen.
+        if !Task.isCancelled, bleModel.isBluetoothReady, !bleModel.isConnected, !bleModel.isConnecting, !bleModel.isScanning {
             bleModel.scanForDevices()
         }
     }
@@ -428,10 +429,18 @@ private struct ControllerDetails: View {
 
 private struct ControllerLists: View {
     @ObservedObject var bleModel: AccessoryViewModel
+    @State private var finishedScan = false
 
     var body: some View {
         let nearby = Set(bleModel.discoveredDevices.map(\.id.uuidString))
         let previous = bleModel.previouslyConnectedDevices.filter { !nearby.contains($0.id) }
+        Section {
+            if nearby.isEmpty, finishedScan, bleModel.dashboardState == .disconnected {
+                Text("No controllers found. Check that yours is on and nearby.")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .onChange(of: bleModel.isScanning) { _, scanning in finishedScan = !scanning }
         if !nearby.isEmpty {
             Section("Nearby") {
                 ForEach(bleModel.discoveredDevices) { device in

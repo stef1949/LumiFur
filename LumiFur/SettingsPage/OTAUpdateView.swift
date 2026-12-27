@@ -27,7 +27,9 @@ struct OTAUpdateView: View {
         )
         .interactiveDismissDisabled(viewModel.otaState.isActive)
         .task {
-            recordResult(viewModel.otaState)
+            #if DEBUG
+            if DemoMode.updateStage != nil { recordResult(viewModel.otaState) }
+            #endif
             coordinator.attach(releaseViewModel: releaseViewModel)
             coordinator.updateInstalledVersion(viewModel.firmwareVersion)
             await coordinator.refresh(usingInstalledFirmware: viewModel.firmwareVersion)
@@ -40,6 +42,9 @@ struct OTAUpdateView: View {
             coordinator.refreshSelection(usingInstalledFirmware: viewModel.firmwareVersion)
         }
         .onReceive(viewModel.$otaState.dropFirst(), perform: recordResult)
+        .onReceive(viewModel.$otaControllerError.dropFirst()) { error in
+            if let error { uploadResult = .failed(error) }
+        }
         .fileImporter(isPresented: $showingFileImporter, allowedContentTypes: [.item], allowsMultipleSelection: false) { result in
             switch result {
             case .success(let files): pendingFile = files.first
@@ -69,7 +74,9 @@ struct OTAUpdateView: View {
     // A controller reply can reset the model to idle before the result is read.
     private func recordResult(_ state: AccessoryViewModel.OTAState) {
         switch state {
-        case .completed: uploadResult = .finished
+        case .completed:
+            // The controller's own error matters more than the upload having been sent.
+            if viewModel.otaControllerError == nil { uploadResult = .finished }
         case .failed(let message): uploadResult = .failed(message)
         case .aborted: uploadResult = .cancelled
         default: break
@@ -77,6 +84,7 @@ struct OTAUpdateView: View {
     }
 
     private var phase: FirmwarePhase {
+        if viewModel.otaControllerError != nil, let uploadResult { return uploadResult }
         switch viewModel.otaState {
         case .preparing: return .installing(nil, nil)
         case .uploading: return .installing(viewModel.otaProgress, viewModel.otaEstimatedRemainingSeconds)
@@ -86,9 +94,9 @@ struct OTAUpdateView: View {
         if let uploadResult { return uploadResult }
         if coordinator.isDownloading { return .downloading(coordinator.downloadProgress) }
         if !viewModel.isConnected { return .disconnected }
-        if initialCheck || coordinator.isCheckingReleases { return .checking }
+        if initialCheck || coordinator.isCheckingReleases || releaseViewModel.isLoadingControllerReleases { return .checking }
         if let error = coordinator.lastError {
-            return retry == .check ? .checkFailed(error) : .failed(error)
+            return retry == .check ? .checkFailed(error) : .fileFailed(error, download: retry == .download)
         }
         if coordinator.downloadedFirmwareData != nil, downloadedAsset == coordinator.selectedAsset {
             return .ready(coordinator.downloadedAssetName, coordinator.downloadIntegrityMessage)
@@ -143,7 +151,7 @@ private enum FirmwareAction {
 private enum FirmwarePhase: Equatable {
     case checking, current, incomparable, available, downloading(Double), ready(String, String?)
     case installing(Double?, TimeInterval?), finished, failed(String), cancelled
-    case disconnected, checkFailed(String?)
+    case disconnected, checkFailed(String?), fileFailed(String, download: Bool)
 
     var status: (title: String, symbol: String) {
         switch self {
@@ -159,12 +167,14 @@ private enum FirmwarePhase: Equatable {
         case .cancelled: (String(localized: "Update cancelled"), "xmark.circle")
         case .disconnected: (ConnectionState.disconnected.localizedLabel, ConnectionState.disconnected.symbolName)
         case .checkFailed: (String(localized: "Couldn’t check for updates"), ConnectionState.failed.symbolName)
+        case .fileFailed(_, let download):
+            (download ? String(localized: "Download failed") : String(localized: "Couldn’t open the file"), ConnectionState.failed.symbolName)
         }
     }
 
     var color: Color {
         switch self {
-        case .failed, .cancelled, .checkFailed: .orange
+        case .failed, .cancelled, .checkFailed, .fileFailed: .orange
         default: .secondary
         }
     }
@@ -183,7 +193,7 @@ private enum FirmwarePhase: Equatable {
 
     var announcement: String? {
         switch self {
-        case .finished, .failed, .checkFailed: status.title
+        case .finished, .failed, .cancelled, .checkFailed, .fileFailed: status.title
         default: nil
         }
     }
@@ -272,7 +282,7 @@ private struct FirmwareScreen: View {
         case .available: action("Download", .download)
         case .ready: action("Install", .install)
         case .finished: action("Done", .done)
-        case .checkFailed:
+        case .checkFailed, .fileFailed:
             action("Try Again", .retry).disabled(busy)
         case .failed, .cancelled:
             action("Try Again", .retry).disabled(!connected || busy)
@@ -312,6 +322,8 @@ private struct FirmwareScreen: View {
             Text(verbatim: error)
             recovery
         case .cancelled: recovery
+        case .fileFailed(let error, _):
+            Text(verbatim: error)
         case .checkFailed(let error):
             if let error { Text(verbatim: error) }
         case .incomparable:
@@ -488,7 +500,7 @@ private final class FirmwareUpdateCoordinator: ObservableObject {
                 let actualDigest = GitHubService.sha256Hex(of: data)
                 downloadIntegrityMessage = actualDigest == expectedDigest
                     ? String(localized: "Checksum verified against \(String(expectedDigest.prefix(12)))…", comment: "The argument is the start of a SHA-256 checksum.")
-                    : nil
+                    : String(localized: "This file doesn’t match the checksum on GitHub. Download it again before you install it.")
             } else {
                 downloadIntegrityMessage = nil
             }

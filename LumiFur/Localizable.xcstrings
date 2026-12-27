@@ -5560,6 +5560,74 @@
           }
         }
       }
+    },
+    "Download failed" : {
+      "comment" : "Firmware update status.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Laden fehlgeschlagen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Échec du téléchargement"
+          }
+        }
+      }
+    },
+    "Couldn’t open the file" : {
+      "comment" : "Firmware update status: the chosen firmware file.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Datei konnte nicht geöffnet werden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible d’ouvrir le fichier"
+          }
+        }
+      }
+    },
+    "This file doesn’t match the checksum on GitHub. Download it again before you install it." : {
+      "comment" : "Firmware update warning.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Diese Datei stimmt nicht mit der Prüfsumme auf GitHub überein. Lade sie erneut, bevor du sie installierst."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ce fichier ne correspond pas à la somme de contrôle sur GitHub. Téléchargez-le à nouveau avant de l’installer."
+          }
+        }
+      }
+    },
+    "No controllers found. Check that yours is on and nearby." : {
+      "comment" : "Shown in Settings after a scan.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Keine Controller gefunden. Prüfe, ob deiner eingeschaltet und in der Nähe ist."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aucun contrôleur trouvé. Vérifiez que le vôtre est allumé et à proximité."
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

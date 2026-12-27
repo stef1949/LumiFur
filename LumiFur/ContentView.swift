@@ -97,6 +97,7 @@ struct ContentView: View {
     @AppStorage(TempUnit.storageKey) private var temperatureUnit: TempUnit = .celsius
     /// Lives here so unsent text survives when the panel turns into a sheet.
     @State private var messageDraft: String?
+    @State private var draftController: UUID?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     init(bleModel: AccessoryViewModel) {
@@ -152,6 +153,12 @@ struct ContentView: View {
             .onAppear(perform: normalizeSidebarSelection)
             .onChange(of: isConnected) { _, isConnected in
                 if !isConnected { showsQuickControlsSheet = false }
+            }
+            // Text meant for one controller is never sent to another.
+            .onChange(of: bleModel.connectedDevice?.id) { _, id in
+                guard let id else { return }
+                if let draftController, draftController != id { messageDraft = nil }
+                draftController = id
             }
             // The Watch, widgets and Live Activity show the same unit.
             .onChange(of: temperatureUnit) { bleModel.scheduleExternalStateSync() }
