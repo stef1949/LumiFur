@@ -122,7 +122,9 @@ struct CustomMessageSection: View {
 
     /// The value each speed button sends, from button 1 (slowest) to button 4 (fastest).
     /// The visor uses the value as a delay, so a lower value scrolls faster.
-    static let speeds: [UInt8] = [250, 200, 150, 100]
+    /// Each button is about twice as fast as the one before: about 127, 63, 31 and 16 ms per pixel step.
+    /// Button 4 is the visor's factory default.
+    static let speeds: [UInt8] = [240, 105, 37, 4]
 
     private var isBlank: Bool {
         text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
