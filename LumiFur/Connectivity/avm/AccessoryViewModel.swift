@@ -367,6 +367,8 @@ final class AccessoryViewModel: ObservableObject {
     private var isManualDisconnect = false
     private var isAppActive = true
     private var lastProcessedWidgetCommandID: UUID?
+    /// How long a tap on the widget's Next Face button stays valid, in seconds.
+    private let widgetCommandLifetime: TimeInterval = 60
     var pendingExternalUpdateTask: Task<Void, Never>?
     var pendingWatchSyncTask: Task<Void, Never>?
     var lastSentStateDigest: StateDigest?
@@ -395,13 +397,14 @@ final class AccessoryViewModel: ObservableObject {
     init(
         client: BLEClient = BLEClient(),
         store: StoredPeripheralStore = StoredPeripheralStore(),
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults = .standard,
+        widgetSnapshotStore: WidgetSnapshotStore = WidgetSnapshotStore()
     ) {
         let environment = ProcessInfo.processInfo.environment
         self.client = client
         self.store = store
         self.defaults = defaults
-        self.widgetSnapshotStore = WidgetSnapshotStore()
+        self.widgetSnapshotStore = widgetSnapshotStore
         var isRunningPreview = environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
         #if DEBUG
         isRunningPreview = isRunningPreview || DemoMode.isActive
@@ -755,19 +758,30 @@ final class AccessoryViewModel: ObservableObject {
     }
 
     func processPendingWidgetCommandIfNeeded() {
-        guard isConnected else { return }
+        #if DEBUG
+        // A demo always shows its own sample data.
+        if DemoMode.isActive { return }
+        #endif
         guard let command = widgetSnapshotStore.loadPendingCommand() else { return }
-        guard command.id != lastProcessedWidgetCommandID else {
+
+        // Drop old commands, so a tap can't change the face long afterwards.
+        let age = Date.now.timeIntervalSince(command.createdAt)
+        guard command.id != lastProcessedWidgetCommandID,
+              (0...widgetCommandLifetime).contains(age) else {
             widgetSnapshotStore.clearPendingCommand(id: command.id)
             return
         }
 
+        // Right after connecting, the visor can't take a view yet. Keep the command until it reports its view.
+        guard isConnected, client.canWriteView() else { return }
+
+        // Clear it even if nothing is sent, for example when the visor already shows this view.
+        lastProcessedWidgetCommandID = command.id
+        widgetSnapshotStore.clearPendingCommand(id: command.id)
+
         switch command.kind {
         case .setView:
-            if setView(command.selectedView) {
-                lastProcessedWidgetCommandID = command.id
-                widgetSnapshotStore.clearPendingCommand(id: command.id)
-            }
+            setView(command.selectedView)
         }
     }
 
@@ -1078,6 +1092,17 @@ final class AccessoryViewModel: ObservableObject {
     
     private func registerObservers() {
         let selfBox = WeakUncheckedSendableBox(self)
+        notificationTokens.append(
+            NotificationCenter.default.addObserver(
+                forName: .widgetCommandSaved,
+                object: nil,
+                queue: .main
+            ) { _ in
+                Task { @MainActor in
+                    selfBox.value?.processPendingWidgetCommandIfNeeded()
+                }
+            }
+        )
         #if canImport(UIKit)
         notificationTokens.append(
             NotificationCenter.default.addObserver(
@@ -1148,9 +1173,11 @@ final class AccessoryViewModel: ObservableObject {
             scheduleExternalStateSync()
 
         case .selectedViewUpdated(let view):
-            guard selectedView != view else { return }
-            selectedView = view
-            scheduleExternalStateSync()
+            if selectedView != view {
+                selectedView = view
+                scheduleExternalStateSync()
+            }
+            processPendingWidgetCommandIfNeeded()
 
         case .configurationUpdated(let configuration):
             apply(configuration: configuration)

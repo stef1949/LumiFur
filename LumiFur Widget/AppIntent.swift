@@ -2,7 +2,8 @@ import AppIntents
 import WidgetKit
 import Foundation
 
-/// Intent that advances the LumiFur view counter
+/// Intent that advances the LumiFur view counter.
+/// It opens the app and runs there, so this file belongs to both the app and the widget.
 struct ChangeLumiFurViewIntent: AppIntent {
     static let title: LocalizedStringResource = "Show Next Face"
     static let description = IntentDescription("Show the next face on your LumiFur visor.")
@@ -24,6 +25,8 @@ struct ChangeLumiFurViewIntent: AppIntent {
                 selectedView: nextView
             )
         )
+        // This runs in the app, often after the app's own check for commands.
+        NotificationCenter.default.post(name: .widgetCommandSaved, object: nil)
 
         WidgetCenter.shared.reloadTimelines(ofKind: SharedDataKeys.widgetKind)
         WidgetCenter.shared.reloadTimelines(ofKind: SharedDataKeys.controlWidgetKind)

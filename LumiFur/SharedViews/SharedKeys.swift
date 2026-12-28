@@ -150,6 +150,11 @@ struct WidgetSnapshot: Codable, Equatable, Sendable {
     )
 }
 
+extension Notification.Name {
+    /// Posted when a widget command is saved, so an app that is already open handles it at once.
+    static let widgetCommandSaved = Notification.Name("widgetCommandSaved")
+}
+
 struct PendingWidgetCommand: Codable, Equatable, Sendable {
     enum Kind: String, Codable, Sendable {
         case setView
