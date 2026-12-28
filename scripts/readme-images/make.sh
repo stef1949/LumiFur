@@ -48,7 +48,8 @@ try_shot() { # iphone|watch, app, launch arguments...
     bundle=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist") || return 1
     simulator=$(limit 60 xcrun simctl create "LumiFur README $kind" "$type" "$runtime") || return 1
     limit 60 xcrun simctl boot "$simulator" || return 1
-    limit 420 xcrun simctl bootstatus "$simulator" >/dev/null || return 1
+    # The first start can take more than seven minutes on GitHub's runners.
+    limit 720 xcrun simctl bootstatus "$simulator" >/dev/null || return 1
     if [ "$kind" = iphone ]; then
         limit 60 xcrun simctl ui "$simulator" appearance light || return 1
         limit 60 xcrun simctl status_bar "$simulator" override --time 9:41 --batteryState discharging \

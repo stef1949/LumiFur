@@ -35,7 +35,7 @@ jobs:
   make:
     name: Make the picture
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 90
     outputs:
       result: ${{ steps.compare.outputs.result }}
     steps:
