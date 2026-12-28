@@ -6,80 +6,71 @@ struct WatchSettingsView: View {
 
     var body: some View {
         List {
-            Section("Controller") {
-                Toggle("Auto Brightness", isOn: autoBrightness)
-                
-                Toggle("Max Maw Brightness", isOn: mouthBrightnessOverride)
+            if !model.sessionStatus.isReachable {
+                Text("Open LumiFur on the paired iPhone and try again.")
+                    .font(.footnote)
+            } else if !model.controllerState.isConnected {
+                Text("Connect the controller to edit controller settings.")
+                    .font(.footnote)
+            }
+
+            Section {
+                setting(.autoBrightness, \.autoBrightness, model.setAutoBrightness)
+                setting(.mawBrightnessOverride, \.mouthBrightnessOverrideEnabled, model.setmouthBrightnessOverride)
                     .disabled(!model.configuration.autoBrightness)
-
-                Toggle("Accelerometer", isOn: accelerometer)
-
-                Toggle("Sleep Mode", isOn: sleepMode)
-
-                Toggle("Aurora Mode", isOn: auroraMode)
+                setting(.accelerometer, \.accelerometerEnabled, model.setAccelerometerEnabled)
+                setting(.sleepMode, \.sleepModeEnabled, model.setSleepModeEnabled)
+                setting(.auroraMode, \.auroraModeEnabled, model.setAuroraModeEnabled)
+            } header: {
+                Text("Controller")
+            } footer: {
+                if model.controllerState.isConnected && !model.configuration.autoBrightness {
+                    Text("Turn on Auto-Brightness to override maw brightness.")
+                }
             }
             .disabled(!model.canControlController)
 
-            Section("Watch") {
-                Toggle("Wrist Flick", isOn: $wristFlickEnabled)
-                Text("Flick left or right while the Faces screen is open to change the active face.")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+            Section {
+                toggle("Wrist Flick", symbol: "applewatch", isOn: $wristFlickEnabled)
+            } header: {
+                Text("Watch")
+            } footer: {
+                Text("On the Faces screen, flick your wrist left or right to change faces.")
             }
+        }
+        .navigationTitle(WatchDestination.settings.title)
+        .task { model.refresh() }
+    }
 
-            if !model.controllerState.isConnected {
-                Section {
-                    Label("Connect the controller to edit controller settings.", systemImage: "info.circle")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+    private func setting(
+        _ setting: ControllerSetting,
+        _ key: KeyPath<AccessoryConfiguration, Bool>,
+        _ update: @escaping (Bool) -> Void
+    ) -> some View {
+        toggle(setting.title, symbol: setting.systemImage, isOn: Binding(
+            get: { model.configuration[keyPath: key] },
+            set: { update($0) }
+        ))
+    }
+
+    private func toggle(_ title: LocalizedStringResource, symbol: String, isOn: Binding<Bool>) -> some View {
+        ViewThatFits(in: .horizontal) {
+            Toggle(isOn: isOn) {
+                Label { Text(title) } icon: { Image(systemName: symbol) }
+                    .fixedSize()
+            }
+            VStack(alignment: .leading, spacing: DesignMetrics.tightSpacing) {
+                Toggle(isOn: isOn) {
+                    Image(systemName: symbol)
                 }
+                .accessibilityLabel(Text(title))
+                Text(title)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityHidden(true)
             }
         }
-        .navigationTitle("Settings")
-        .task {
-            model.refresh()
-        }
-    }
-
-    private var autoBrightness: Binding<Bool> {
-        Binding(
-            get: { model.configuration.autoBrightness },
-            set: { model.setAutoBrightness($0) }
-        )
-    }
-    
-    private var staticColor: Binding<Bool> {
-        Binding(
-            get: { model.configuration.staticColorEnabled },
-            set: { model.setStaticColorEnabled($0) }
-        )
-    }
-    
-    private var mouthBrightnessOverride: Binding<Bool> {
-        Binding(
-            get: { model.configuration.mouthBrightnessOverrideEnabled },
-            set: { model.setmouthBrightnessOverride($0) }
-        )
-    }
-
-    private var accelerometer: Binding<Bool> {
-        Binding(
-            get: { model.configuration.accelerometerEnabled },
-            set: { model.setAccelerometerEnabled($0) }
-        )
-    }
-
-    private var sleepMode: Binding<Bool> {
-        Binding(
-            get: { model.configuration.sleepModeEnabled },
-            set: { model.setSleepModeEnabled($0) }
-        )
-    }
-
-    private var auroraMode: Binding<Bool> {
-        Binding(
-            get: { model.configuration.auroraModeEnabled },
-            set: { model.setAuroraModeEnabled($0) }
-        )
+        .tint(.green) // Switches are green on every platform.
+        .padding(.vertical, DesignMetrics.tightSpacing)
+        .frame(minHeight: 44)
     }
 }

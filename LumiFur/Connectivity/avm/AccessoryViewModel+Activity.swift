@@ -19,7 +19,8 @@ extension AccessoryViewModel {
             customMessage: customMessage,
             connectedDeviceName: connectedDeviceName,
             temperatureCount: temperatureData.count,
-            lastTemperatureTimestamp: temperatureData.last?.timestamp
+            lastTemperatureTimestamp: temperatureData.last?.timestamp,
+            temperatureUnit: temperatureUnit
         )
     }
 
@@ -31,12 +32,17 @@ extension AccessoryViewModel {
             selectedView: selectedView,
             configuration: currentConfiguration(),
             customMessage: customMessage,
-            connectedDeviceName: connectedDeviceName
+            connectedDeviceName: connectedDeviceName,
+            temperatureUnit: temperatureUnit
         )
     }
 
     @MainActor
     func scheduleExternalStateSync() {
+        #if DEBUG && !targetEnvironment(simulator)
+        // Don't replace the data of real widgets and a real Watch with sample data.
+        if DemoMode.isActive { return }
+        #endif
         IdleCPUDiagnostics.shared.recordTaskFire("externalSync.schedule")
         pendingExternalUpdateTask?.cancel()
         pendingExternalUpdateTask = Task { @MainActor [weak self] in
@@ -109,7 +115,8 @@ extension AccessoryViewModel {
             temperatureChartData: Array(temperatureData.suffix(50).map(\.temperature)),
             sleepModeEnabled: sleepModeEnabled,
             auroraModeEnabled: auroraModeEnabled,
-            customMessage: customMessage
+            customMessage: customMessage,
+            temperatureUnit: temperatureUnit
         )
     }
 
@@ -151,11 +158,18 @@ extension AccessoryViewModel {
             logger.warning("Live Activities are disabled for LumiFur")
             return
         }
-        guard let targetPeripheral, isConnected else { return }
+        guard isConnected else { return }
+        var name = targetPeripheral?.name
+        #if DEBUG
+        if DemoMode.isActive { name = DemoMode.controllerName }
+        else if targetPeripheral == nil { return }
+        #else
+        if targetPeripheral == nil { return }
+        #endif
 
         do {
             let activity = try Activity<LumiFur_WidgetAttributes>.request(
-                attributes: LumiFur_WidgetAttributes(name: targetPeripheral.name ?? String(localized: "LumiFur Device", comment: "Shown instead of a controller's name when it has none.")),
+                attributes: LumiFur_WidgetAttributes(name: name ?? ControllerName.fallback),
                 content: .init(state: createContentState(), staleDate: nil),
                 pushType: nil
             )

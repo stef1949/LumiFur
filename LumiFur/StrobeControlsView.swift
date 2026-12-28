@@ -20,44 +20,63 @@ struct StrobeControlsView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Text("Strobe")
-                    .font(.headline)
-                Spacer()
-                if let onDone {
-                    Button("Done", action: onDone)
-                }
+        ViewThatFits(in: .vertical) {
+            controls.fixedSize(horizontal: false, vertical: true)
+            ScrollView { controls }
+        }
+        .frame(maxWidth: DesignMetrics.readableWidth)
+    }
+
+    private var controls: some View {
+        VStack(alignment: .leading, spacing: DesignMetrics.spacing) {
+            Text("Strobe")
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+
+            row(Text("Enabled")) {
+                Toggle("Enabled", isOn: enabledBinding)
             }
+            row(Text("Colour")) {
+                ColorPicker("Colour", selection: colorBinding, supportsOpacity: false)
+            }
+            .disabled(!bleModel.strobeEnabled)
 
-            Toggle("Enabled", isOn: enabledBinding)
-
-            ColorPicker("Color", selection: colorBinding, supportsOpacity: false)
-                .disabled(!bleModel.strobeEnabled)
-
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: DesignMetrics.tightSpacing) {
+                let duration = Text("\(bleModel.strobeCycleMs) ms")
                 HStack {
-                    Text("Cycle", comment: "Label for the length of one strobe flash cycle, in milliseconds.")
+                    Text("Cycle", comment: "Length of a strobe flash cycle in milliseconds.")
                     Spacer()
-                    Text("\(bleModel.strobeCycleMs) ms")
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
+                    duration.monospacedDigit().foregroundStyle(.secondary)
                 }
-
-                Slider(
-                    value: cycleBinding,
-                    in: 20...2000,
-                    step: 1
-                )
-                .disabled(!bleModel.strobeEnabled)
-
-                Text("Lower = faster flashes. This maps to the controller's cycle speed.")
+                .accessibilityHidden(true)
+                Slider(value: cycleBinding, in: 20...2000) { Text("Cycle") }
+                    .labelsHidden()
+                    .accessibilityValue(duration)
+                    .frame(minHeight: DesignMetrics.targetSize)
+                    .disabled(!bleModel.strobeEnabled)
+                Text("Shorter cycles make the strobe flash faster.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+
+            if let onDone {
+                Button(action: onDone) {
+                    Text("Done").frame(maxWidth: .infinity)
+                }
+                .mainActionStyle()
+            }
         }
-        .padding(16)
-        .frame(width: 320)
+        .padding(DesignMetrics.groupSpacing)
+    }
+
+    /// Keeps the control at the trailing edge; outside a form, the Mac puts it right after its label.
+    private func row(_ label: Text, @ViewBuilder control: () -> some View) -> some View {
+        HStack {
+            label.accessibilityHidden(true)
+            Spacer()
+            control().labelsHidden()
+        }
+        .frame(minHeight: DesignMetrics.targetSize)
     }
 
     private var enabledBinding: Binding<Bool> {

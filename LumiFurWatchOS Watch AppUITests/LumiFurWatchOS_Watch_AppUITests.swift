@@ -18,12 +18,8 @@ final class LumiFurWatchOS_Watch_AppUITests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
 
-        XCTAssertTrue(app.staticTexts["LumiFur"].waitForExistence(timeout: 10))
-        XCTAssertTrue(
-            app.staticTexts["Connecting to iPhone"].exists ||
-            app.staticTexts["iPhone Connected"].exists ||
-            app.staticTexts["iPhone Unavailable"].exists
-        )
+        XCTAssertTrue(app.staticTexts["Dashboard"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Settings"].exists)
     }
 
     @MainActor

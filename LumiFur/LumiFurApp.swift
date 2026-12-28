@@ -47,7 +47,9 @@ struct LumiFurApp: App {
         }
         #if targetEnvironment(macCatalyst)
         .defaultSize(width: 1100, height: 720)
+        .windowResizability(.contentMinSize)
         #endif
+        .commands { AppCommands() }
     }
 }
 
@@ -57,13 +59,23 @@ final class LumiFurAppContext: ObservableObject {
     let watchConnectivityManager: WatchConnectivityManager
 
     init(
-        accessoryViewModel: AccessoryViewModel = AccessoryViewModel(),
+        accessoryViewModel: AccessoryViewModel = LumiFurAppContext.makeAccessoryViewModel(),
         watchConnectivityManager: WatchConnectivityManager = .shared
     ) {
         self.accessoryViewModel = accessoryViewModel
         self.watchConnectivityManager = watchConnectivityManager
+        #if DEBUG
+        if DemoMode.isActive { return }
+        #endif
         self.watchConnectivityManager.attach(accessoryViewModel: accessoryViewModel)
         self.watchConnectivityManager.notifyWatchOfPhoneAppLaunch(from: accessoryViewModel)
+    }
+
+    private static func makeAccessoryViewModel() -> AccessoryViewModel {
+        #if DEBUG
+        if let mode = DemoMode.current { return .demo(mode) }
+        #endif
+        return AccessoryViewModel()
     }
 }
 
@@ -83,22 +95,16 @@ struct RootView: View {
     @State private var showOnboarding: Bool = false
     // Controls whether to show the "What's New" sheet.
     @State private var showWhatsNew: Bool = false
-    
-    //@State private var showSplash = true
-    
+
     var body: some View {
-        /*
-         ZStack{
-         if showSplash {
-         SplashView(showSplash: $showSplash)
-         }
-         */
-        // RootView2()
         ContentView(bleModel: appContext.accessoryViewModel)
+            #if DEBUG
+            .preferredColorScheme(DemoMode.prefersDark ? .dark : nil)
+            #endif
             #if targetEnvironment(macCatalyst)
             .sheet(isPresented: $showOnboarding, onDismiss: completeOnboarding) {
                 OnboardingView(onComplete: completeOnboarding)
-                    .frame(minWidth: 680, minHeight: 520)
+                    .screenSheetSize()
             }
             #else
             .fullScreenCover(isPresented: $showOnboarding, onDismiss: completeOnboarding) {
@@ -116,6 +122,7 @@ struct RootView: View {
                         }
                     }
                 )
+                .screenSheetSize()
             }
             .onAppear(perform: updateLaunchPresentation)
             .onChange(of: completedOnboardingVersion) { _, version in
@@ -125,7 +132,6 @@ struct RootView: View {
             .task(id: showWhatsNew) {
                 await loadWhatsNewReleasesIfNeeded()
             }
-        // }
     }
 
     private func updateLaunchPresentation() {

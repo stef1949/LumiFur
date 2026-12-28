@@ -233,6 +233,9 @@ final class AccessoryViewModel: ObservableObject {
     @Published var otaProgress = 0.0
     @Published private(set) var otaEstimatedRemainingSeconds: TimeInterval?
     @Published private(set) var otaState: OTAState = .idle
+    /// What the controller said went wrong in the current update. Only for showing: it can arrive
+    /// after the upload is complete, and `otaState` goes back to idle when it does.
+    @Published private(set) var otaControllerError: String?
     @Published var autoBrightness = true
     @Published var staticColorEnabled = false
     @Published var mouthBrightnessOverrideEnabled = true
@@ -257,8 +260,6 @@ final class AccessoryViewModel: ObservableObject {
     var isConnected: Bool { connectionState == .connected }
     var isConnecting: Bool { connectionState == .connecting || connectionState == .reconnecting }
     var connectionStatus: String { connectionState.rawValue }
-    var connectionColor: Color { connectionState.color }
-    var connectionImageName: Image { connectionState.image }
     var dashboardState: DashboardState {
         DashboardState(
             connectionState: connectionState,
@@ -332,6 +333,7 @@ final class AccessoryViewModel: ObservableObject {
         let connectedDeviceName: String?
         let temperatureCount: Int
         let lastTemperatureTimestamp: Date?
+        let temperatureUnit: TempUnit
     }
 
     struct WatchStateDigest: Equatable {
@@ -341,6 +343,7 @@ final class AccessoryViewModel: ObservableObject {
         let configuration: AccessoryConfiguration
         let customMessage: String
         let connectedDeviceName: String?
+        let temperatureUnit: TempUnit
     }
 
     let client: BLEClient
@@ -358,11 +361,13 @@ final class AccessoryViewModel: ObservableObject {
     private let temperatureDataSubject = CurrentValueSubject<[TemperatureData], Never>([])
     private var lastPublishedTempC: Double?
     private var lastConnectedPeripheralUUID: String?
+    /// The controller the current reconnect is for. It isn't always the last one used.
+    private var reconnectTargetUUID: String?
     private var didAttemptAutoReconnect = false
     private var isManualDisconnect = false
     private var isAppActive = true
     private var lastProcessedWidgetCommandID: UUID?
-    /// How long a tap on the widget's Next View button stays valid, in seconds.
+    /// How long a tap on the widget's Next Face button stays valid, in seconds.
     private let widgetCommandLifetime: TimeInterval = 60
     var pendingExternalUpdateTask: Task<Void, Never>?
     var pendingWatchSyncTask: Task<Void, Never>?
@@ -400,7 +405,11 @@ final class AccessoryViewModel: ObservableObject {
         self.store = store
         self.defaults = defaults
         self.widgetSnapshotStore = widgetSnapshotStore
-        self.isRunningPreview = environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
+        var isRunningPreview = environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
+        #if DEBUG
+        isRunningPreview = isRunningPreview || DemoMode.isActive
+        #endif
+        self.isRunningPreview = isRunningPreview
         self.bluetoothState =
             environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" ||
             environment["XCTestConfigurationFilePath"] != nil
@@ -690,8 +699,14 @@ final class AccessoryViewModel: ObservableObject {
             customMessage: customMessage,
             temperatureText: temperature,
             temperatureC: temperatureData.last?.temperature,
-            temperatureTimestamp: temperatureData.last?.timestamp
+            temperatureTimestamp: temperatureData.last?.timestamp,
+            temperatureUnit: temperatureUnit
         )
+    }
+
+    /// The unit chosen in Settings, passed on to the Watch, widgets and Live Activity.
+    var temperatureUnit: TempUnit {
+        defaults.string(forKey: TempUnit.storageKey).flatMap(TempUnit.init) ?? .celsius
     }
 
     func currentWidgetSnapshot() -> WidgetSnapshot {
@@ -705,7 +720,8 @@ final class AccessoryViewModel: ObservableObject {
             selectedView: selectedView,
             availableViewCount: SharedOptions.protoActionOptions.count,
             configuration: currentConfiguration(),
-            customMessage: customMessage
+            customMessage: customMessage,
+            temperatureUnit: temperatureUnit
         )
     }
 
@@ -731,6 +747,7 @@ final class AccessoryViewModel: ObservableObject {
         if let lastConnectedPeripheralUUID {
             connectionState = .reconnecting
             connectingPeripheral = nil
+            reconnectTargetUUID = lastConnectedPeripheralUUID
             client.connectToStoredUUID(lastConnectedPeripheralUUID)
             scheduleExternalStateSync()
             return "Reconnecting to the last controller."
@@ -741,6 +758,10 @@ final class AccessoryViewModel: ObservableObject {
     }
 
     func processPendingWidgetCommandIfNeeded() {
+        #if DEBUG
+        // A demo always shows its own sample data.
+        if DemoMode.isActive { return }
+        #endif
         guard let command = widgetSnapshotStore.loadPendingCommand() else { return }
 
         // Drop old commands, so a tap can't change the face long afterwards.
@@ -904,8 +925,11 @@ final class AccessoryViewModel: ObservableObject {
             return
         }
 
+        // A running scan could find the last-used controller first and connect to that instead.
+        if isScanning { stopScan() }
         connectionState = .reconnecting
         connectingPeripheral = nil
+        reconnectTargetUUID = stored.id
         client.connectToStoredUUID(stored.id)
         scheduleExternalStateSync()
     }
@@ -1012,6 +1036,7 @@ final class AccessoryViewModel: ObservableObject {
 
         otaTask?.cancel()
         otaGeneration &+= 1
+        otaControllerError = nil
         otaInProgress = true
         otaEstimatedRemainingSeconds = nil
         transitionOTAState(to: .preparing)
@@ -1121,9 +1146,7 @@ final class AccessoryViewModel: ObservableObject {
                 peripheral: discovery.peripheral.value
             )
 
-            if connectionState == .reconnecting,
-               let lastConnectedPeripheralUUID,
-               discovery.id.uuidString == lastConnectedPeripheralUUID {
+            if Self.isReconnectTarget(discovery.id, state: connectionState, target: reconnectTargetUUID) {
                 connect(to: device)
             } else {
                 upsertDiscoveredDevice(device)
@@ -1184,6 +1207,9 @@ final class AccessoryViewModel: ObservableObject {
             if !response.statusMessage.isEmpty {
                 otaStatusMessage = response.statusMessage
             }
+            if response.isError {
+                otaControllerError = response.statusMessage
+            }
             if response.resetsProgress {
                 transitionOTAState(to: .idle)
             }
@@ -1219,6 +1245,11 @@ final class AccessoryViewModel: ObservableObject {
     }
 
     
+    /// Whether a controller found while reconnecting is the one being waited for.
+    nonisolated static func isReconnectTarget(_ id: UUID, state: ConnectionState, target: String?) -> Bool {
+        state == .reconnecting && id.uuidString == target
+    }
+
     private func handleBluetoothStateChange(_ state: CBManagerState) {
         bluetoothState = state
 
@@ -1227,6 +1258,7 @@ final class AccessoryViewModel: ObservableObject {
             if !didAttemptAutoReconnect, let lastConnectedPeripheralUUID {
                 didAttemptAutoReconnect = true
                 connectionState = .reconnecting
+                reconnectTargetUUID = lastConnectedPeripheralUUID
                 client.connectToStoredUUID(lastConnectedPeripheralUUID)
             } else if !isConnected && !isScanning {
                 connectionState = .disconnected
@@ -1335,6 +1367,7 @@ final class AccessoryViewModel: ObservableObject {
 
         if !wasManualDisconnect, autoReconnectEnabled, let lastConnectedPeripheralUUID {
             connectionState = .reconnecting
+            reconnectTargetUUID = lastConnectedPeripheralUUID
             client.connectToStoredUUID(lastConnectedPeripheralUUID)
         } else if !wasManualDisconnect {
             scanForDevices()
@@ -1625,6 +1658,86 @@ final class AccessoryViewModel: ObservableObject {
         return true
     }
 }
+
+// MARK: - Demo
+
+#if DEBUG
+extension AccessoryViewModel {
+    /// Fills the model with sample data. See `DemoMode`.
+    static func demo(_ mode: DemoMode) -> AccessoryViewModel {
+        let model = AccessoryViewModel(
+            store: StoredPeripheralStore(defaults: DemoMode.defaults),
+            defaults: DemoMode.defaults
+        )
+        model.applyDemo(mode)
+        model.scheduleExternalStateSync() // Simulators only. See the guard inside.
+        #if targetEnvironment(simulator)
+        if #available(iOS 16.1, *), mode == .connected {
+            Task { await model.startLumiFur_WidgetLiveActivity() }
+        }
+        #endif
+        return model
+    }
+
+    private func applyDemoUpdate() {
+        switch DemoMode.updateStage {
+        case "uploading":
+            otaProgress = 0.63
+            otaEstimatedRemainingSeconds = 95
+            otaState = .uploading(progress: 0.63)
+        case "completed": otaState = .completed
+        case "failed": otaState = .failed(message: URLError(.timedOut).localizedDescription)
+        case "aborted": otaState = .aborted
+        default: break
+        }
+    }
+
+    private func applyDemo(_ mode: DemoMode) {
+        bluetoothState = switch mode {
+        case .bluetoothOff: .poweredOff
+        case .permissionDenied: .unauthorized
+        default: .poweredOn
+        }
+        connectionState = mode.connectionState
+        isScanning = mode == .scanning
+
+        let controller = PeripheralDevice(
+            id: UUID(),
+            name: DemoMode.controllerName,
+            rssi: -78,
+            advertisementServiceUUIDs: nil,
+            peripheral: nil
+        )
+
+        switch mode {
+        case .connected:
+            discoveredDevices = [controller]
+            deviceInfo = DeviceInfo(
+                fw: "2.1.0",
+                commit: "0000000",
+                branch: "main",
+                build: "Release",
+                model: "LumiFur Controller",
+                compat: "2.0",
+                id: "7C:DF:A1:05:26:18"
+            )
+            firmwareVersion = "2.1.0"
+            signalStrength = -78
+            luxValue = 120
+            selectedView = 5
+            apply(history: DemoMode.temperatureHistory())
+            applyDemoUpdate()
+        case .scanning:
+            discoveredDevices = [controller]
+        case .failed:
+            errorMessage = String(localized: "LumiFur couldn't connect to the controller.")
+        default:
+            break
+        }
+        scheduleExternalStateSync()
+    }
+}
+#endif
 
 // MARK: - Preview Helpers
 

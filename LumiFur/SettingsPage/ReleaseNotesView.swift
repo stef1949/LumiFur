@@ -1,94 +1,78 @@
-//
-//  ReleaseNotesView.swift
-//  LumiFur
-//
-//  Created by Stephan Ritchie on 6/10/25.
-//
 import SwiftUI
 
 struct ReleaseNotesView: View {
-    /*
-     @State private var releases: [GitHubRelease] = []
-     @State private var isLoading = true // Start in loading state
-     @State private var errorMessage: String? = nil
-     */
     let title: LocalizedStringResource
     let releases: [GitHubRelease]
-    
+    var isLoading = false
+    var errorMessage: String?
+    var retry: (() async -> Void)?
+
     var body: some View {
-        // We can use a ScrollView for better presentation of long notes.
         List {
-            LazyVStack(alignment: .leading, spacing: 6, pinnedViews: []) {
-                Section {
-                    ForEach(releases) { release in
-                        // Use a more detailed row for this view.
-                        releaseDetailCard(for: release)
-                            .cornerRadius(20)
-                            .padding(.vertical, 10)
+            if !releases.isEmpty {
+                EmptyView()
+            } else if isLoading {
+                ProgressView("Loading release notes…")
+                    .frame(maxWidth: .infinity)
+            } else if let errorMessage {
+                ContentUnavailableView {
+                    Label("Release notes failed to load.", systemImage: ConnectionState.failed.symbolName)
+                } description: {
+                    Text(verbatim: errorMessage)
+                } actions: {
+                    if let retry {
+                        Button("Try Again") { Task { await retry() } }
+                            .buttonStyle(.bordered)
+                            .controlSize(.large)
                     }
                 }
-                //.formStyle(.grouped)
+            } else {
+                ContentUnavailableView("No release notes yet", systemImage: "doc.text")
             }
-            //.listStyle(.insetGrouped)
-            .listRowBackground(Color.clear)
-            //.padding(.horizontal)
+
+            ForEach(releases) { release in
+                Section {
+                    ReleaseDetails(release: release)
+                }
+            }
         }
-        .compatibleScrollContentBackgroundHidden()
-        //.listSectionSeparator(.hidden)
+        .readableContentWidth()
         .navigationTitle(Text(title))
         .navigationBarTitleDisplayMode(.inline)
-        .border(.green)
-        
     }
-    /// A view builder for displaying a single release with its full, rendered notes.
-    @ViewBuilder
-    private func releaseDetailCard(for release: GitHubRelease) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            // Header for the release
-            HStack {
+}
+
+struct ReleaseDetails: View {
+    let release: GitHubRelease
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DesignMetrics.spacing) {
+            VStack(alignment: .leading, spacing: DesignMetrics.tightSpacing) {
                 Text(verbatim: release.displayName)
-                //.font(.title2.bold())
-                Spacer()
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
                 Text(release.publishedAt, style: .date)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
-            
-            Divider()
-            
-            MarkdownTextView(
-                markdown: release.body?.trimmingCharacters(in: .whitespacesAndNewlines) ?? String(localized: "_No release notes provided._", comment: "Markdown. Keep the underscores, which make the text italic.")
-            )
-            .font(.footnote)
-            .frame(maxWidth: .infinity, alignment: .leading)
+
+            if let body = release.body?.trimmingCharacters(in: .whitespacesAndNewlines), !body.isEmpty {
+                MarkdownTextView(markdown: body)
+            } else {
+                Text("No release notes provided.")
+                    .foregroundStyle(.secondary)
+            }
         }
-        .padding()
-        .background(Color(.secondarySystemGroupedBackground))
-        //.cornerRadius(12)
+        .padding(.vertical, DesignMetrics.tightSpacing)
     }
 }
 
-// MARK: - Preview
-
-struct ReleaseNotesView_Previews: PreviewProvider {
-    static var previews: some View {
-        // Create sample data for the preview.
-        let sampleReleases = [
-            GitHubRelease(id: 1, tagName: "v1.1", name: "Major Update", body: """
-                ## New Features
-                - Feature A is now available.
-                - Added support for **dark mode**.
-                
-                ## Bug Fixes
-                - Fixed a crash on older devices.
-                - Improved performance.
-                """, publishedAt: .now),
-            GitHubRelease(id: 2, tagName: "v1.0", name: "Initial Release", body: "First version of the app.", publishedAt: Date().addingTimeInterval(-100000))
-        ]
-        
-        // Preview the view inside a NavigationStack to see the title.
-        CompatibleNavigationStack {
-            ReleaseNotesView(title: "App Releases", releases: sampleReleases)
-        }
-    }
+#if DEBUG
+#Preview("Loading") {
+    NavigationStack { ReleaseNotesView(title: "App Releases", releases: [], isLoading: true) }
 }
+
+#Preview("Error") {
+    NavigationStack { ReleaseNotesView(title: "App Releases", releases: [], errorMessage: URLError(.notConnectedToInternet).localizedDescription) }
+}
+#endif

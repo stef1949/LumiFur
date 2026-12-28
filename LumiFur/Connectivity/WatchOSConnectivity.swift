@@ -36,6 +36,10 @@ final class WatchConnectivityManager: NSObject, ObservableObject, WCSessionDeleg
         session = WCSession.default
         super.init()
 
+        #if DEBUG
+        if DemoMode.isActive { return }
+        #endif
+
         guard WCSession.isSupported() else {
             connectionStatus = "Not Supported"
             isReachable = false

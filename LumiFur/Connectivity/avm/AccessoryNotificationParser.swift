@@ -6,6 +6,7 @@ import Foundation
 struct AccessoryOTAResponse: Equatable, Sendable {
     let statusMessage: String
     let resetsProgress: Bool
+    var isError = false
 }
 
 // MARK: - AccessoryNotificationParser
@@ -98,7 +99,7 @@ enum AccessoryNotificationParser {
         case (0x04, 0x00):
             return AccessoryOTAResponse(statusMessage: String(localized: "OTA Aborted", comment: "Firmware update status. OTA means over-the-air update."), resetsProgress: true)
         case (0xFF, _):
-            return AccessoryOTAResponse(statusMessage: String(localized: "OTA Error \(detail)", comment: "Firmware update status. OTA means over-the-air update."), resetsProgress: true)
+            return AccessoryOTAResponse(statusMessage: String(localized: "OTA Error \(detail)", comment: "Firmware update status. OTA means over-the-air update."), resetsProgress: true, isError: true)
         default:
             return AccessoryOTAResponse(statusMessage: String(localized: "OTA Unknown Response", comment: "Firmware update status. OTA means over-the-air update."), resetsProgress: false)
         }

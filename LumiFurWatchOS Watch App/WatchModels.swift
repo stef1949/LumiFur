@@ -15,14 +15,6 @@ enum WatchDestination: String, CaseIterable, Identifiable, Hashable {
         }
     }
 
-    var subtitle: String {
-        switch self {
-        case .faces: String(localized: "Choose the active display", comment: "Watch row subtitle. Keep it short.")
-        case .status: String(localized: "Temperature and connection", comment: "Watch row subtitle. Keep it short.")
-        case .settings: String(localized: "Controller preferences", comment: "Watch row subtitle. Keep it short.")
-        }
-    }
-
     var systemImage: String {
         switch self {
         case .faces: "theatermasks.fill"
@@ -65,15 +57,6 @@ enum WatchSessionStatus: Equatable {
 }
 
 extension ConnectionState {
-    var isInProgress: Bool {
-        switch self {
-        case .scanning, .connecting, .reconnecting:
-            true
-        default:
-            false
-        }
-    }
-
     var isConnected: Bool {
         self == .connected
     }

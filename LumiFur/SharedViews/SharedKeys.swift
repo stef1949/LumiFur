@@ -14,7 +14,8 @@ import ActivityKit // Needed for ActivityAttributes
 // MARK: - Shared Data Keys (Use these in both App and Widget)
 
 struct SharedDataKeys {
-    static let suiteName = "group.com.richies3d.LumiFur3" // Must match the app group in the entitlements files.
+    /// The app group in the entitlements of the app and the widget.
+    static let suiteName = "group.com.richies3d.LumiFur3"
     static let widgetKind = "com.richies3d.LumiFur.statuswidget"
     static let controlWidgetKind = "com.richies3d.LumiFur.controlwidget"
     
@@ -120,6 +121,8 @@ struct WidgetSnapshot: Codable, Equatable, Sendable {
     var availableViewCount: Int
     var configuration: AccessoryConfiguration
     var customMessage: String
+    /// The unit chosen on the iPhone. Missing in data saved by older versions.
+    var temperatureUnit: TempUnit? = nil
 
     static let placeholder = WidgetSnapshot(
         isConnected: false,
@@ -223,6 +226,8 @@ struct WatchStateSnapshot: Codable, Equatable, Sendable {
     let temperatureText: String
     let temperatureC: Double?
     let temperatureTimestamp: Date?
+    /// The unit chosen on the iPhone. Missing in data saved by older versions.
+    var temperatureUnit: TempUnit? = nil
 }
 
 struct WatchCommandReply: Codable, Equatable, Sendable {
@@ -435,85 +440,6 @@ enum ConnectionState: String, Codable, Sendable { // Make it Codable for easy st
     case bluetoothOff = "Bluetooth is off" // <--- Make sure this exists
     case reconnecting = "Reconnecting..."  // <--- Make sure this exists
     case unknown = "Unknown State"
-
-    /// The status text to show to people.
-    ///
-    /// Raw values are identifiers: they are saved in the widget snapshot and sent to the
-    /// Watch, so they must stay in English. Convert to this label only when drawing.
-    var localizedLabel: String {
-        switch self {
-        case .disconnected:
-            String(localized: "Disconnected", comment: "Controller connection status.")
-        case .scanning:
-            String(localized: "Scanning...", comment: "Controller connection status while searching over Bluetooth.")
-        case .connecting:
-            String(localized: "Connecting...", comment: "Controller connection status.")
-        case .connected:
-            String(localized: "Connected", comment: "Controller connection status.")
-        case .failed:
-            String(localized: "Failed to connect", comment: "Controller connection status. Keep it short.")
-        case .bluetoothOff:
-            String(localized: "Bluetooth is off", comment: "Controller connection status. Keep it short.")
-        case .reconnecting:
-            String(localized: "Reconnecting...", comment: "Controller connection status.")
-        case .unknown:
-            String(localized: "Unknown State", comment: "Controller connection status when it can't be determined.")
-        }
-    }
-
-    /// Converts a stored raw status into display text, falling back to the raw text itself.
-    static func localizedLabel(forRawStatus rawStatus: String) -> String {
-        ConnectionState(rawValue: rawStatus)?.localizedLabel ?? rawStatus
-    }
-
-    var color: Color {
-        switch self {
-        case .connected: .green
-        case .connecting, .scanning, .reconnecting: .orange // Includes reconnecting
-        case .disconnected, .failed, .bluetoothOff: .red // Includes failed, bluetoothOff
-        case .unknown: .gray
-        }
-    }
-
-    /// Return a SwiftUI Image backed by an SF Symbol
-    var image: Image {
-        switch self {
-        case .connected:
-            return Image("bluetooth.fill")
-        case .disconnected, .failed, .bluetoothOff, .unknown:
-            return Image("bluetooth.slash.fill")
-        case .connecting, .scanning, .reconnecting:
-            return Image(systemName: "antenna.radiowaves.left.and.right")
-        }
-    }
-    // NEW: Computed property for the SF Symbol name
-    var symbolName: String {
-        switch self {
-        case .connected:
-            // "bluetooth.fill" is not an SF Symbol.
-            // Choose an appropriate SF Symbol like "wifi", "bolt.fill", "network",
-            // or "antenna.radiowaves.left.and.right.circle.fill"
-            return "antenna.radiowaves.left.and.right" // Example: Using wifi symbol for connected
-        case .disconnected, .failed, .bluetoothOff, .unknown:
-            // "bluetooth.slash.fill" is not an SF Symbol.
-            // Choose "wifi.slash", "bolt.slash.fill", "network.slash"
-            return "antenna.radiowaves.left.and.right.slash" // Example: Using wifi.slash for disconnected states
-        case .connecting, .scanning, .reconnecting:
-            // This one was already good as an SF Symbol
-            return "arrow.triangle.2.circlepath.circle" // Good for "in progress", often animated by default
-            // Or, keep: "antenna.radiowaves.left.and.right"
-        }
-    }
-    
-    // NEW: Add a computed property to check if the symbol is a custom asset.
-    var isCustomSymbol: Bool {
-        switch self {
-        case .connected:
-            return true // Only our connected state uses a custom image
-        default:
-            return false
-        }
-    }
 }
 
 // MARK: - Live Activity Attributes (SHARED)
@@ -535,6 +461,8 @@ struct LumiFur_WidgetAttributes: ActivityAttributes {
         var sleepModeEnabled: Bool
         var auroraModeEnabled: Bool
         var customMessage: String
+        /// The unit chosen in the app. Missing in activities started by older versions.
+        var temperatureUnit: TempUnit? = nil
     }
 
     // Fixed non-changing properties about your activity go here!
@@ -542,62 +470,3 @@ struct LumiFur_WidgetAttributes: ActivityAttributes {
     
 }
 #endif // canImport(ActivityKit)
-
-private struct SignalBar: View, Equatable {
-    let filled: Bool
-    let fullHeight: CGFloat
-
-    var body: some View {
-        RoundedRectangle(cornerRadius: 2)
-            .fill(filled ? .blue : Color.gray.opacity(0.3))
-            .frame(width: 4, height: fullHeight)
-    }
-
-    static func == (lhs: SignalBar, rhs: SignalBar) -> Bool {
-        lhs.filled == rhs.filled && lhs.fullHeight == rhs.fullHeight
-    }
-}
-
-struct SignalStrengthView: View {
-    @AppStorage("rssiMonitoringEnabled")
-    private var rssiMonitoringEnabled: Bool = false
-    let rssi: Int
-    
-    // BLE typically lives in about –100…–30 dBm
-    private let bleMinRssi: Int = -100
-    private let bleMaxRssi: Int =  -70
-    
-    private var signalLevel: Double {
-        // shift –100…–30 into 0…1
-        let normalized = Double(rssi - bleMinRssi) / Double(bleMaxRssi - bleMinRssi)
-        return min(max(normalized, 0), 1)
-    }
-    
-    var body: some View {
-        
-        HStack(alignment: .bottom, spacing: 4) {
-            ForEach(0..<4, id: \.self) { idx in
-                // Compute whether this bar is lit
-                let lit = idx < Int(signalLevel * 4)
-                let height = CGFloat(idx + 2) * 4
-                
-                SignalBar(filled: lit, fullHeight: height)
-                    .equatable()                    // <-- skip redraw when unchanged
-                    .animation(.easeInOut(duration: 0.3),
-                               value: lit)       // <-- still animate fill changes
-            }
-            
-            if rssiMonitoringEnabled {
-                Text("\(rssi)dBm")
-                    .font(.system(size: 12, design: .monospaced))
-                    .foregroundColor(.secondary)
-                    .transition(.opacity)
-                    .animation(.easeInOut(duration: 0.3),
-                               value: rssiMonitoringEnabled)
-            }
-        }
-        // Flatten into a single layer so the GPU only re-rasterizes one texture
-        //.compositingGroup()
-        //.drawingGroup()
-    }
-}

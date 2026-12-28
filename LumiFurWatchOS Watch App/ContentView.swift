@@ -2,9 +2,17 @@ import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject private var model: WatchConnectivityManager
+    @State private var path = Self.initialPath
+
+    private static var initialPath: [WatchDestination] {
+        #if DEBUG
+        if let screen = DemoMode.initialTab.flatMap(WatchDestination.init) { return [screen] }
+        #endif
+        return []
+    }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             WatchDashboardView()
                 .navigationDestination(for: WatchDestination.self) { destination in
                     switch destination {
@@ -17,6 +25,7 @@ struct ContentView: View {
                     }
                 }
         }
+        .tint(.appAccent)
         .alert(
             "Unable to Complete Action",
             isPresented: Binding(

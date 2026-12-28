@@ -161,6 +161,32 @@ struct AccessoryViewModelLogicTests {
         #expect(!DashboardState.failed(message: "No controller").allowsControllerActions)
     }
 
+    @Test("Reconnecting ignores every controller but the chosen one")
+    func testReconnectTarget() {
+        let chosen = UUID(), lastUsed = UUID()
+        #expect(AccessoryViewModel.isReconnectTarget(chosen, state: .reconnecting, target: chosen.uuidString))
+        #expect(!AccessoryViewModel.isReconnectTarget(lastUsed, state: .reconnecting, target: chosen.uuidString))
+        #expect(!AccessoryViewModel.isReconnectTarget(chosen, state: .scanning, target: chosen.uuidString))
+        #expect(!AccessoryViewModel.isReconnectTarget(chosen, state: .reconnecting, target: nil))
+    }
+
+    @Test("The Watch and widgets get the chosen temperature unit, and older data still opens")
+    @MainActor
+    func testTemperatureUnitIsShared() throws {
+        let vm = makeViewModel()
+        #expect(vm.currentWatchSnapshot().temperatureUnit == .celsius)
+
+        UserDefaults(suiteName: "com.richies3d.LumiFur.tests.\(#function)")!
+            .set(TempUnit.fahrenheit.rawValue, forKey: TempUnit.storageKey)
+        #expect(vm.currentWatchSnapshot().temperatureUnit == .fahrenheit)
+        #expect(vm.currentWidgetSnapshot().temperatureUnit == .fahrenheit)
+
+        var old = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(vm.currentWatchSnapshot())) as? [String: Any])
+        #expect(old.removeValue(forKey: "temperatureUnit") != nil)
+        let decoded = try JSONDecoder().decode(WatchStateSnapshot.self, from: JSONSerialization.data(withJSONObject: old))
+        #expect(decoded.temperatureUnit == nil)
+    }
+
     @Test("Inline connection feedback can be dismissed")
     @MainActor
     func testClearFeedback() {
@@ -254,9 +280,19 @@ struct ScrollSpeedTests {
     @Test("Speed buttons 1 to 4 go from slowest to fastest", arguments: zip(1...4, [UInt8(240), 105, 37, 4]))
     @MainActor
     func testButtonValues(position: Int, value: UInt8) {
-        #expect(ContentView.messageSpeeds.count == 4)
-        #expect(ContentView.messageSpeeds[position - 1] == value)
+        #expect(CustomMessageSection.speeds.count == 4)
+        #expect(CustomMessageSection.speeds[position - 1] == value)
         #expect(AccessoryCommandEncoder.scrollSpeed(value) == Data([0x02, value]))
+    }
+
+    @Test func controllerUpdateErrorsAreToldApartFromAborts() {
+        let error = AccessoryNotificationParser.otaResponse(from: Data([0xFF, 0x02]))
+        let aborted = AccessoryNotificationParser.otaResponse(from: Data([0x04, 0x00]))
+        let complete = AccessoryNotificationParser.otaResponse(from: Data([0x03, 0x00]))
+
+        #expect(error?.isError == true)
+        #expect(aborted?.isError == false)
+        #expect(complete?.isError == false)
     }
 }
 

@@ -1,38 +1,40 @@
-//
-//  SocialLink.swift
-//  LumiFur
-//
-//  Created by Stephan Ritchie on 12/20/25.
-//
-
 import SwiftUI
 
 struct SocialLink: View {
+    let name: String
     let imageName: String
     let appURL: URL
     let webURL: URL
 
-    @Environment(\.openURL) var openURL
-
     var body: some View {
-        Button {
-            // Try opening the app URL first
-            if UIApplication.shared.canOpenURL(appURL) {
-                openURL(appURL)
-            } else {
-                // Fallback to web
-                openURL(webURL)
-            }
-        } label: {
-            Image(imageName)
-                .renderingMode(.template)
-                .resizable()
-                .scaledToFit()
-                .symbolRenderingMode(.hierarchical)
-                .tint(.primary)
-                .opacity(0.5)
-                .frame(width: 25, height: 25)
+        Link(destination: UIApplication.shared.canOpenURL(appURL) ? appURL : webURL) {
+            label
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
         }
-        .drawingGroup()
+    }
+
+    private var label: some View {
+        #if targetEnvironment(macCatalyst)
+        HStack(spacing: 8) { // As in SettingsLabel.
+            icon(size: 20)
+            Text(verbatim: name)
+        }
+        #else
+        Label {
+            Text(verbatim: name)
+        } icon: {
+            icon(size: 24)
+        }
+        #endif
+    }
+
+    private func icon(size: CGFloat) -> some View {
+        Image(imageName)
+            .renderingMode(.template)
+            .resizable()
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
     }
 }

@@ -27,7 +27,7 @@ Branch `fix/older-app-bugs`, based on `fix/scroll-message-length`. Each fix is i
 
 ## What was run
 
-Run after the slow-to-fast change. After the later change to the speed values, only `LumiFurTests` (21 passed) and the Mac Catalyst Debug build (succeeded) were run again.
+Run after the slow-to-fast change. After the later change to the speed values, only `LumiFurTests` and the Mac Catalyst Debug build (succeeded) were run again. 21 tests passed on `fix/older-app-bugs`. 39 passed on `redesign/hig-2026` (37 Swift Testing, 2 XCTest).
 
 | Check | Result |
 | --- | --- |

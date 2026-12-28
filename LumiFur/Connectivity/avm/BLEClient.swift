@@ -50,9 +50,13 @@ final class BLEClient: NSObject, @unchecked Sendable {
 
     override init() {
         let environment = ProcessInfo.processInfo.environment
-        self.previewMode =
+        var previewMode =
             environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" ||
             environment["XCTestConfigurationFilePath"] != nil
+        #if DEBUG
+        previewMode = previewMode || DemoMode.isActive
+        #endif
+        self.previewMode = previewMode
 
         super.init()
         queue.setSpecific(key: queueKey, value: ())
@@ -340,6 +344,14 @@ final class BLEClient: NSObject, @unchecked Sendable {
     }
 
     private func canWrite(to kind: AccessoryCharacteristic) -> Bool {
+        #if DEBUG
+        // A demo has no peripheral, so writes go nowhere. The controls should still respond.
+        if DemoMode.isActive { return true }
+        #endif
+        return canWriteToPeripheral(kind)
+    }
+
+    private func canWriteToPeripheral(_ kind: AccessoryCharacteristic) -> Bool {
         syncOnQueue {
             guard let targetPeripheral else { return false }
             guard targetPeripheral.state == .connected else { return false }

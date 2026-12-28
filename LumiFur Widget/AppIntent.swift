@@ -5,8 +5,8 @@ import Foundation
 /// Intent that advances the LumiFur view counter.
 /// It opens the app and runs there, so this file belongs to both the app and the widget.
 struct ChangeLumiFurViewIntent: AppIntent {
-    static let title: LocalizedStringResource = "Change LumiFur View"
-    static let description = IntentDescription("Changes the currently displayed view on the LumiFur device.")
+    static let title: LocalizedStringResource = "Show Next Face"
+    static let description = IntentDescription("Show the next face on your LumiFur visor.")
     static let openAppWhenRun = true
 
     @MainActor

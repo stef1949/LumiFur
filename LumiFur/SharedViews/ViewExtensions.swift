@@ -30,21 +30,43 @@ struct CompatibleNavigationStack<Content: View>: View {
     }
 }
 
+/// Release notes and the privacy policy. Keeps line breaks and lists, and marks headings for VoiceOver.
 struct MarkdownTextView: View {
     let markdown: String
 
     var body: some View {
-        Text(attributedString)
-            .fixedSize(horizontal: false, vertical: true)
-            .textSelection(.enabled)
+        VStack(alignment: .leading, spacing: DesignMetrics.spacing) {
+            ForEach(Array(markdown.split(whereSeparator: \.isNewline).enumerated()), id: \.offset) { _, line in
+                row(line)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .textSelection(.enabled)
     }
 
-    private var attributedString: AttributedString {
-        if let parsed = try? AttributedString(markdown: markdown) {
-            return parsed
+    @ViewBuilder
+    private func row(_ line: Substring) -> some View {
+        let indent = line.prefix(while: \.isWhitespace).count
+        let content = line.trimmingCharacters(in: .whitespaces)
+        let hashes = content.prefix(while: { $0 == "#" }).count
+        if hashes > 0, content.dropFirst(hashes).first == " " {
+            inlineText(String(content.dropFirst(hashes + 1)))
+                .font(hashes == 1 ? .title2.bold() : .headline)
+                .accessibilityAddTraits(.isHeader)
+        } else if content.hasPrefix("- ") || content.hasPrefix("* ") {
+            HStack(alignment: .firstTextBaseline, spacing: DesignMetrics.tightSpacing * 2) {
+                Text(verbatim: "•").accessibilityHidden(true)
+                inlineText(String(content.dropFirst(2)).trimmingCharacters(in: .whitespaces))
+            }
+            .padding(.leading, CGFloat(indent) * DesignMetrics.tightSpacing)
+        } else if !content.isEmpty {
+            inlineText(content)
         }
+    }
 
-        return AttributedString(markdown)
+    private func inlineText(_ source: String) -> Text {
+        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+        return Text((try? AttributedString(markdown: source, options: options)) ?? AttributedString(source))
     }
 }
 

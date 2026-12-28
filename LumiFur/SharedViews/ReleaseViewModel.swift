@@ -19,6 +19,8 @@ final class ReleaseViewModel: ObservableObject {
     
     private let appReleaseService: GitHubService
     private let controllerReleaseService: GitHubService
+    private var appLoad: Task<Void, Never>?
+    private var controllerLoad: Task<Void, Never>?
 
     // MARK: - Initialization
 
@@ -32,56 +34,43 @@ final class ReleaseViewModel: ObservableObject {
     
     // MARK: - Public Methods
 
-    /// Asynchronously loads releases for the app repository.
+    /// Each load runs in its own task: closing or switching a screen doesn't show up as a failed
+    /// load, and a second caller waits for the load that is already running.
     func loadAppReleases() async {
-        isLoadingAppReleases = true
-        appReleaseError = nil
-        // defer ensures the loading flag is reset when the function exits.
-        defer { isLoadingAppReleases = false }
-
-        let result = await fetchReleases(from: appReleaseService)
-        
-        switch result {
-        case .success(let releases):
-            self.appReleases = releases
-        case .failure(let error):
-            self.appReleaseError = error
+        if let appLoad { return await appLoad.value }
+        let load = Task {
+            isLoadingAppReleases = true
+            appReleaseError = nil
+            switch await fetchReleases(from: appReleaseService) {
+            case .success(let releases): appReleases = releases
+            case .failure(let error): appReleaseError = error
+            }
+            isLoadingAppReleases = false
+            appLoad = nil
         }
+        appLoad = load
+        await load.value
     }
 
-    /// Asynchronously loads releases for the controller repository.
     func loadControllerReleases() async {
-        isLoadingControllerReleases = true
-        controllerReleaseError = nil
-        defer { isLoadingControllerReleases = false }
-        
-        let result = await fetchReleases(from: controllerReleaseService)
-
-        switch result {
-        case .success(let releases):
-            self.controllerReleases = releases
-        case .failure(let error):
-            self.controllerReleaseError = error
+        if let controllerLoad { return await controllerLoad.value }
+        let load = Task {
+            isLoadingControllerReleases = true
+            controllerReleaseError = nil
+            switch await fetchReleases(from: controllerReleaseService) {
+            case .success(let releases): controllerReleases = releases
+            case .failure(let error): controllerReleaseError = error
+            }
+            isLoadingControllerReleases = false
+            controllerLoad = nil
         }
+        controllerLoad = load
+        await load.value
     }
 
     func loadControllerReleasesIfNeeded() async {
         guard controllerReleases.isEmpty else { return }
         await loadControllerReleases()
-    }
-
-    var latestControllerRelease: GitHubRelease? {
-        controllerReleases.max { left, right in
-            let leftVersion = left.semanticVersion
-            let rightVersion = right.semanticVersion
-
-            switch (leftVersion, rightVersion) {
-            case let (left?, right?):
-                return left < right
-            default:
-                return left.publishedAt < right.publishedAt
-            }
-        }
     }
 
     // MARK: - Private Helper
@@ -98,67 +87,6 @@ final class ReleaseViewModel: ObservableObject {
         } catch {
             // If it's some other unexpected error, wrap it in our custom type.
             return .failure(.other(error))
-        }
-    }
-}
-
-// MARK: - Reusable SwiftUI Views
-// (These view implementations remain unchanged as they were already well-structured)
-
-@MainActor
-@ViewBuilder
-private func repositoryLink(owner: String, repo: String) -> some View {
-    if let url = URL(string: "https://github.com/\(owner)/\(repo)") {
-        Link("\(owner)/\(repo)", destination: url)
-            .lineLimit(1)
-            .truncationMode(.middle)
-    } else {
-        Text("\(owner)/\(repo)")
-            .foregroundColor(.secondary)
-            .lineLimit(1)
-            .truncationMode(.middle)
-    }
-}
-
-@MainActor
-@ViewBuilder
-private func releaseRow(for release: GitHubRelease) -> some View {
-    VStack(alignment: .leading, spacing: 8) {
-        HStack {
-            Text(release.displayName)
-                .font(.headline)
-            Spacer()
-            Text(release.publishedAt, style: .date)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-        
-        ExpandableReleaseBody(
-            text: release.body?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "No release notes provided."
-        )
-    }
-}
-
-private struct ExpandableReleaseBody: View {
-    let text: String
-    @State private var isExpanded = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(text)
-                .font(.headline)
-                .foregroundStyle(.green)
-                .lineLimit(isExpanded ? nil : 4)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            if text.count > 50 {
-                Button(isExpanded ? "Show Less" : "Read More") {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        isExpanded.toggle()
-                    }
-                }
-                .font(.caption)
-            }
         }
     }
 }
