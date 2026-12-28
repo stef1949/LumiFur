@@ -20,17 +20,18 @@ simulator=""
 # Runs a command and stops it after a number of seconds. macOS has no `timeout`.
 limit() { perl -e 'alarm shift; exec @ARGV or exit 127' "$@"; }
 
-# Runs a simulator command and prints how long it took. The limits are generous, because GitHub's
-# runners can be many times slower than a Mac on a desk. They only stop a simulator that hangs.
+# Runs a simulator command and prints how long it took. GitHub's runners can be many times
+# slower than a Mac on a desk, so each limit is several times what a slow runner was seen to need.
+# A step that reaches it is stuck, and the next try starts with a new simulator.
 step() { # name, seconds, simctl arguments...
     local name=$1 seconds=$2 start=$SECONDS status=0
     shift 2
     limit "$seconds" xcrun simctl "$@" >/dev/null || status=$?
-    if [ "$status" -eq 0 ]; then
-        echo "  $name: $((SECONDS - start)) s"
-    else
-        echo "  $name: failed after $((SECONDS - start)) s (status $status, limit $seconds s)" >&2
-    fi
+    case $status in
+    0) echo "  $name: $((SECONDS - start)) s" ;;
+    142) echo "  $name: stuck, stopped after $seconds s" >&2 ;; # 128 + SIGALRM
+    *) echo "  $name: failed after $((SECONDS - start)) s (status $status)" >&2 ;;
+    esac
     return "$status"
 }
 
@@ -61,19 +62,19 @@ try_shot() { # iphone|watch, app, launch arguments...
     read -r type runtime <"$work/$kind.simulator" || return 1
     bundle=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist") || return 1
     simulator=$(limit 300 xcrun simctl create "LumiFur README $kind" "$type" "$runtime") || return 1
-    step "Boot" 300 boot "$simulator" || return 1
+    step "Boot" 240 boot "$simulator" || return 1
     step "Finish starting" 720 bootstatus "$simulator" || return 1
     if [ "$kind" = iphone ]; then
-        step "Light appearance" 300 ui "$simulator" appearance light || return 1
-        step "Status bar" 300 status_bar "$simulator" override --time 9:41 --batteryState discharging \
+        step "Light appearance" 240 ui "$simulator" appearance light || return 1
+        step "Status bar" 240 status_bar "$simulator" override --time 9:41 --batteryState discharging \
             --batteryLevel 100 --wifiBars 3 --cellularMode active --cellularBars 4 || return 1
     fi
-    step "Install" 600 install "$simulator" "$app" || return 1
+    step "Install" 240 install "$simulator" "$app" || return 1
     # The first launch after installing is slow and can ignore the arguments that skip onboarding.
     # It only warms up the simulator, so carry on if it fails.
-    step "First launch" 600 launch "$simulator" "$bundle" "$@" || true
+    step "First launch" 300 launch "$simulator" "$bundle" "$@" || true
     sleep 5
-    step "Launch" 600 launch --terminate-running-process "$simulator" "$bundle" "$@" || return 1
+    step "Launch" 300 launch --terminate-running-process "$simulator" "$bundle" "$@" || return 1
 
     end=$((SECONDS + 300))
     while [ "$SECONDS" -lt "$end" ]; do
