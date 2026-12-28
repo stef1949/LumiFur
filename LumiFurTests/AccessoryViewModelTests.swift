@@ -259,3 +259,50 @@ struct ScrollSpeedTests {
         #expect(AccessoryCommandEncoder.scrollSpeed(value) == Data([0x02, value]))
     }
 }
+
+@Suite("Shared app group")
+struct SharedAppGroupTests {
+    /// The app groups a built program was signed with, read from the program file itself.
+    private func appGroups(ofExecutableIn bundle: Bundle) throws -> [String] {
+        let program = try Data(contentsOf: #require(bundle.executableURL))
+        let key = try #require(program.range(of: Data("<key>com.apple.security.application-groups</key>".utf8)))
+        let start = try #require(program.range(of: Data("<?xml".utf8), options: .backwards, in: 0..<key.lowerBound))
+        let end = try #require(program.range(of: Data("</plist>".utf8), in: key.upperBound..<program.count))
+        let plist = try PropertyListSerialization.propertyList(
+            from: program.subdata(in: start.lowerBound..<end.upperBound),
+            format: nil
+        )
+        let entitlements = try #require(plist as? [String: Any])
+        return try #require(entitlements["com.apple.security.application-groups"] as? [String])
+    }
+
+    @Test("The app is signed for the shared suite")
+    func testAppEntitlement() throws {
+        #expect(try appGroups(ofExecutableIn: .main).contains(SharedDataKeys.suiteName))
+    }
+
+    @Test("The widget is signed for the shared suite")
+    func testWidgetEntitlement() throws {
+        let plugIns = try #require(Bundle.main.builtInPlugInsURL)
+        let widgets = try FileManager.default.contentsOfDirectory(at: plugIns, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "appex" }
+        let widget = try #require(widgets.first.flatMap(Bundle.init(url:)))
+        #expect(try appGroups(ofExecutableIn: widget).contains(SharedDataKeys.suiteName))
+    }
+
+    @Test("A saved snapshot can be read by a second store")
+    func testSnapshotIsShared() throws {
+        let suiteName = "com.richies3d.LumiFur.tests.\(#function)"
+        let writer = try #require(UserDefaults(suiteName: suiteName))
+        let reader = try #require(UserDefaults(suiteName: suiteName))
+        writer.removePersistentDomain(forName: suiteName)
+        defer { writer.removePersistentDomain(forName: suiteName) }
+
+        var snapshot = WidgetSnapshot.placeholder
+        snapshot.selectedView = 7
+        snapshot.controllerName = "Test"
+        WidgetSnapshotStore(defaults: writer).saveSnapshot(snapshot)
+
+        #expect(WidgetSnapshotStore(defaults: reader).loadSnapshot() == snapshot)
+    }
+}
