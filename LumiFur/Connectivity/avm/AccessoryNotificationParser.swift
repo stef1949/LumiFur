@@ -92,15 +92,15 @@ enum AccessoryNotificationParser {
 
         switch (code, detail) {
         case (0x01, 0x00):
-            return AccessoryOTAResponse(statusMessage: "OTA Started", resetsProgress: false)
+            return AccessoryOTAResponse(statusMessage: String(localized: "OTA Started", comment: "Firmware update status. OTA means over-the-air update."), resetsProgress: false)
         case (0x03, 0x00):
-            return AccessoryOTAResponse(statusMessage: "OTA Complete - Rebooting...", resetsProgress: false)
+            return AccessoryOTAResponse(statusMessage: String(localized: "OTA Complete - Rebooting...", comment: "Firmware update status. OTA means over-the-air update."), resetsProgress: false)
         case (0x04, 0x00):
-            return AccessoryOTAResponse(statusMessage: "OTA Aborted", resetsProgress: true)
+            return AccessoryOTAResponse(statusMessage: String(localized: "OTA Aborted", comment: "Firmware update status. OTA means over-the-air update."), resetsProgress: true)
         case (0xFF, _):
-            return AccessoryOTAResponse(statusMessage: "OTA Error \(detail)", resetsProgress: true)
+            return AccessoryOTAResponse(statusMessage: String(localized: "OTA Error \(detail)", comment: "Firmware update status. OTA means over-the-air update."), resetsProgress: true)
         default:
-            return AccessoryOTAResponse(statusMessage: "OTA Unknown Response", resetsProgress: false)
+            return AccessoryOTAResponse(statusMessage: String(localized: "OTA Unknown Response", comment: "Firmware update status. OTA means over-the-air update."), resetsProgress: false)
         }
     }
 }

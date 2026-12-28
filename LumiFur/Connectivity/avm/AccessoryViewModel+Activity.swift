@@ -155,7 +155,7 @@ extension AccessoryViewModel {
 
         do {
             let activity = try Activity<LumiFur_WidgetAttributes>.request(
-                attributes: LumiFur_WidgetAttributes(name: targetPeripheral.name ?? "LumiFur Device"),
+                attributes: LumiFur_WidgetAttributes(name: targetPeripheral.name ?? String(localized: "LumiFur Device", comment: "Shown instead of a controller's name when it has none.")),
                 content: .init(state: createContentState(), staleDate: nil),
                 pushType: nil
             )

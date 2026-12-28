@@ -4,9 +4,21 @@
     "CFBundleDisplayName" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "LumiFur"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
+            "value" : "LumiFur"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
             "value" : "LumiFur"
           }
         }
@@ -22,15 +34,28 @@
             "value" : "LumiFur"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "NSBluetoothAlwaysUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "LumiFur nutzt Bluetooth, um deinen LumiFur-Controller zu finden und zu steuern."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "LumiFur uses Bluetooth to discover and control your LumiFur controller."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "LumiFur utilise le Bluetooth pour détecter et contrôler votre contrôleur LumiFur."
           }
         }
       }
@@ -38,10 +63,22 @@
     "NSBluetoothPeripheralUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "LumiFur nutzt Bluetooth, um deinen LumiFur-Controller zu finden und zu steuern."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "LumiFur uses Bluetooth to discover and control your LumiFur controller."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "LumiFur utilise le Bluetooth pour détecter et contrôler votre contrôleur LumiFur."
           }
         }
       }
@@ -49,10 +86,22 @@
     "NSBluetoothWhileInUseUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "LumiFur nutzt Bluetooth, während die App geöffnet ist, um sich mit deinem Controller zu verbinden und Lichtbefehle zu senden."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "LumiFur uses Bluetooth while the app is open to connect to your controller and send lighting commands."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "LumiFur utilise le Bluetooth lorsque l’app est ouverte pour se connecter à votre contrôleur et lui envoyer des commandes d’éclairage."
           }
         }
       }
@@ -60,10 +109,22 @@
     "NSHumanReadableCopyright" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "© 2026 Richies 3D Ltd. Alle Rechte vorbehalten."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "© 2026 Richies 3D Ltd. All rights reserved."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "© 2026 Richies 3D Ltd. Tous droits réservés."
           }
         }
       }

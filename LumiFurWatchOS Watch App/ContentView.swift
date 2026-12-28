@@ -30,7 +30,7 @@ struct ContentView: View {
                 model.clearError()
             }
         } message: {
-            Text(model.errorMessage ?? "Please try again.")
+            Text(verbatim: model.errorMessage ?? String(localized: "Please try again."))
         }
     }
 }

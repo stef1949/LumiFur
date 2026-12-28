@@ -11,8 +11,8 @@ struct InfoView: View {
     struct Feature: Identifiable {
         let id = UUID()
         let icon: String
-        let title: String
-        let description: String
+        let title: LocalizedStringResource
+        let description: LocalizedStringResource
     }
     private let features: [Feature] = [
         .init(
@@ -119,9 +119,9 @@ struct InfoView: View {
                                 //.foregroundStyle()
                                 .frame(width: 36)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(LocalizedStringKey(feature.title))
+                                Text(feature.title)
                                     .font(.headline)
-                                Text(LocalizedStringKey(feature.description))
+                                Text(feature.description)
                                     .font(.subheadline)
                                     .foregroundColor(.secondary)
                             }

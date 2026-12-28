@@ -43,7 +43,7 @@ struct WatchDashboardView: View {
         if model.controllerState.isInProgress {
             HStack {
                 ProgressView()
-                Text(model.controllerState.rawValue)
+                Text(verbatim: model.controllerState.localizedLabel)
             }
         } else if model.controllerState.isConnected {
             Button(role: .destructive) {
@@ -76,7 +76,7 @@ private struct SessionSummaryRow: View {
                 Text(model.sessionStatus.title)
                     .font(.headline)
                 if let companionDeviceName = model.companionDeviceName {
-                    Text(companionDeviceName)
+                    Text(verbatim: companionDeviceName)
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -95,9 +95,9 @@ private struct ControllerSummaryRow: View {
                 .foregroundStyle(model.controllerState.color)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(model.controllerName ?? "LumiFur Controller")
+                Text(verbatim: model.controllerName ?? String(localized: "LumiFur Controller", comment: "The product name, shown when the controller has no name of its own."))
                     .font(.headline)
-                Text(model.controllerState.rawValue)
+                Text(verbatim: model.controllerState.localizedLabel)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }

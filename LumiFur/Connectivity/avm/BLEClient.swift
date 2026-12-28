@@ -585,7 +585,7 @@ extension BLEClient: CBPeripheralDelegate {
 
             if let error {
                 if !self.handlePairingErrorIfNeeded(error) {
-                    self.emit(.transportError("Service discovery failed: \(error.localizedDescription)"))
+                    self.emit(.transportError(String(localized: "Service discovery failed: \(error.localizedDescription)")))
                 }
                 self.disconnect()
                 return
@@ -594,7 +594,7 @@ extension BLEClient: CBPeripheralDelegate {
             guard
                 let service = peripheral.services?.first(where: { $0.uuid == BLEIdentifiers.service })
             else {
-                self.emit(.transportError("Required BLE service was not found."))
+                self.emit(.transportError(String(localized: "Required BLE service was not found.")))
                 self.disconnect()
                 return
             }
@@ -613,14 +613,14 @@ extension BLEClient: CBPeripheralDelegate {
 
             if let error {
                 if !self.handlePairingErrorIfNeeded(error) {
-                    self.emit(.transportError("Characteristic discovery failed: \(error.localizedDescription)"))
+                    self.emit(.transportError(String(localized: "Characteristic discovery failed: \(error.localizedDescription)")))
                 }
                 self.disconnect()
                 return
             }
 
             guard let characteristics = service.characteristics else {
-                self.emit(.transportError("No characteristics were discovered for the accessory service."))
+                self.emit(.transportError(String(localized: "No characteristics were discovered for the accessory service.")))
                 self.disconnect()
                 return
             }
@@ -630,7 +630,7 @@ extension BLEClient: CBPeripheralDelegate {
             }
 
             guard self.characteristics.containsAllRequired else {
-                self.emit(.transportError("Essential characteristics were missing."))
+                self.emit(.transportError(String(localized: "Essential characteristics were missing.")))
                 self.disconnect()
                 return
             }
@@ -649,7 +649,7 @@ extension BLEClient: CBPeripheralDelegate {
 
             if let error {
                 if !self.handlePairingErrorIfNeeded(error) {
-                    self.emit(.transportError("Characteristic update failed: \(error.localizedDescription)"))
+                    self.emit(.transportError(String(localized: "Characteristic update failed: \(error.localizedDescription)")))
                 }
                 return
             }
@@ -732,7 +732,7 @@ extension BLEClient: CBPeripheralDelegate {
 
             if let error {
                 if !self.handlePairingErrorIfNeeded(error) {
-                    self.emit(.transportError("Failed to write to \(characteristic.uuid.uuidString): \(error.localizedDescription)"))
+                    self.emit(.transportError(String(localized: "Failed to write to \(characteristic.uuid.uuidString): \(error.localizedDescription)", comment: "The first argument is a Bluetooth characteristic ID. The second is an error description.")))
                 }
                 self.resumePendingWrite(with: error)
                 return
@@ -861,15 +861,15 @@ private enum BLEClientError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .deinitialized:
-            return "The BLE client was deinitialized."
+            return String(localized: "The BLE client was deinitialized.")
         case .disconnected:
-            return "The BLE peripheral disconnected before the write completed."
+            return String(localized: "The BLE peripheral disconnected before the write completed.")
         case .writeAlreadyInProgress:
-            return "A write with response is already in progress."
+            return String(localized: "A write with response is already in progress.")
         case .writeTimedOut:
-            return "The BLE write timed out before the accessory acknowledged it."
+            return String(localized: "The BLE write timed out before the accessory acknowledged it.")
         case .missingCharacteristic(let name):
-            return "The \(name) characteristic is not available."
+            return String(localized: "The \(name) characteristic is not available.", comment: "The argument is the technical name of a Bluetooth characteristic.")
         }
     }
 }

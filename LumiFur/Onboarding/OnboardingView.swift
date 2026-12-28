@@ -106,13 +106,13 @@ struct OnboardingView: View {
                 let isActive = selectedIndex == index
 
                 VStack(spacing: 6) {
-                    Text(LocalizedStringKey(item.title))
+                    Text(item.title)
                         .font(.system(.title3, design: .rounded).weight(.semibold))
                         .lineLimit(2)
                         .minimumScaleFactor(0.78)
                         .foregroundStyle(.white)
 
-                    Text(LocalizedStringKey(item.headline))
+                    Text(item.headline)
                         .font(.system(.callout, design: .rounded))
                         .multilineTextAlignment(.center)
                         .lineLimit(3)

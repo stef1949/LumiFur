@@ -97,7 +97,7 @@ private struct FaceTile: View {
     private var face: some View {
         switch action {
         case .emoji(let value):
-            Text(value)
+            Text(verbatim: value)
                 .font(.system(size: value.count > 3 ? 15 : 28, weight: .semibold, design: .rounded))
                 .minimumScaleFactor(0.5)
                 .lineLimit(2)

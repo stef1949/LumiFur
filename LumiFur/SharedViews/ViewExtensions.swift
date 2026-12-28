@@ -49,11 +49,11 @@ struct MarkdownTextView: View {
 }
 
 struct LegacyUnavailableView: View {
-    let title: String
+    let title: LocalizedStringResource
     let systemImage: String
-    let description: String?
+    let description: LocalizedStringResource?
 
-    init(_ title: String, systemImage: String, description: String? = nil) {
+    init(_ title: LocalizedStringResource, systemImage: String, description: LocalizedStringResource? = nil) {
         self.title = title
         self.systemImage = systemImage
         self.description = description
@@ -64,10 +64,10 @@ struct LegacyUnavailableView: View {
             Image(systemName: systemImage)
                 .font(.title2)
                 .foregroundColor(.secondary)
-            Text(LocalizedStringKey(title))
+            Text(title)
                 .font(.headline)
             if let description {
-                Text(LocalizedStringKey(description))
+                Text(description)
                     .font(.footnote)
                     .foregroundColor(.secondary)
                     .multilineTextAlignment(.center)

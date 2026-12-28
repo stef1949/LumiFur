@@ -37,7 +37,7 @@ struct StrobeControlsView: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text("Cycle")
+                    Text("Cycle", comment: "Label for the length of one strobe flash cycle, in milliseconds.")
                     Spacer()
                     Text("\(bleModel.strobeCycleMs) ms")
                         .foregroundStyle(.secondary)

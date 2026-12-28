@@ -88,6 +88,20 @@ struct TemperatureData: Identifiable, Codable, Equatable, Sendable {
     let temperature: Double
 }
 
+extension TemperatureData {
+    /// Formats a Celsius value for the current locale, such as "24.5°C" or "24,5 °C".
+    /// The unit is always kept; only the separators and spacing follow the locale.
+    static func celsiusText(_ celsius: Double, fractionDigits: Int = 1) -> String {
+        Measurement(value: celsius, unit: UnitTemperature.celsius).formatted(
+            .measurement(
+                width: .abbreviated,
+                usage: .asProvided,
+                numberFormatStyle: .number.precision(.fractionLength(fractionDigits))
+            )
+        )
+    }
+}
+
 /// Data structure for CPU usage data.
 struct CPUUsageData: Identifiable, Codable, Sendable {
     var id = UUID()
@@ -416,6 +430,36 @@ enum ConnectionState: String, Codable, Sendable { // Make it Codable for easy st
     case bluetoothOff = "Bluetooth is off" // <--- Make sure this exists
     case reconnecting = "Reconnecting..."  // <--- Make sure this exists
     case unknown = "Unknown State"
+
+    /// The status text to show to people.
+    ///
+    /// Raw values are identifiers: they are saved in the widget snapshot and sent to the
+    /// Watch, so they must stay in English. Convert to this label only when drawing.
+    var localizedLabel: String {
+        switch self {
+        case .disconnected:
+            String(localized: "Disconnected", comment: "Controller connection status.")
+        case .scanning:
+            String(localized: "Scanning...", comment: "Controller connection status while searching over Bluetooth.")
+        case .connecting:
+            String(localized: "Connecting...", comment: "Controller connection status.")
+        case .connected:
+            String(localized: "Connected", comment: "Controller connection status.")
+        case .failed:
+            String(localized: "Failed to connect", comment: "Controller connection status. Keep it short.")
+        case .bluetoothOff:
+            String(localized: "Bluetooth is off", comment: "Controller connection status. Keep it short.")
+        case .reconnecting:
+            String(localized: "Reconnecting...", comment: "Controller connection status.")
+        case .unknown:
+            String(localized: "Unknown State", comment: "Controller connection status when it can't be determined.")
+        }
+    }
+
+    /// Converts a stored raw status into display text, falling back to the raw text itself.
+    static func localizedLabel(forRawStatus rawStatus: String) -> String {
+        ConnectionState(rawValue: rawStatus)?.localizedLabel ?? rawStatus
+    }
 
     var color: Color {
         switch self {

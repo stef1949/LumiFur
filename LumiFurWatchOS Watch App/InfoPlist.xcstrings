@@ -4,10 +4,22 @@
     "CFBundleDisplayName" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "LumiFur"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "LumiFurWatchOS"
+            "value" : "LumiFur"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "LumiFur"
           }
         }
       }
@@ -22,15 +34,28 @@
             "value" : "LumiFurWatchOS Watch App"
           }
         }
-      }
+      },
+      "shouldTranslate" : false
     },
     "NSHumanReadableCopyright" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "© 2025 Richies 3D Ltd. Alle Rechte vorbehalten."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "© 2025 Richies 3D Ltd. All rights reserved."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "© 2025 Richies 3D Ltd. Tous droits réservés."
           }
         }
       }
@@ -38,10 +63,22 @@
     "NSMotionUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "LumiFur nutzt Handgelenkbewegungen, um Gesichter auf dem Controller zu wechseln, wenn die Handgelenkgeste aktiviert ist."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "LumiFur uses wrist motion to change controller faces when wrist flick control is enabled."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "LumiFur utilise les mouvements du poignet pour changer le visage du contrôleur lorsque le coup de poignet est activé."
           }
         }
       }

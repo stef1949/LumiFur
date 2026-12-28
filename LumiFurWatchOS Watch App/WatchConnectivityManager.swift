@@ -288,7 +288,7 @@ final class WatchConnectivityManager: NSObject, ObservableObject, WCSessionDeleg
 
         guard let decoded = SharedTransportCodec.decodeMessage(reply, as: WatchCommandReply.self) else {
             apply(rollback)
-            present("The iPhone returned an unreadable response.", if: presentsErrors)
+            present(String(localized: "The iPhone returned an unreadable response."), if: presentsErrors)
             return
         }
 
@@ -296,10 +296,29 @@ final class WatchConnectivityManager: NSObject, ObservableObject, WCSessionDeleg
 
         let status = decoded.status.lowercased()
         if status.contains("rejected") || status.contains("failed") || status.contains("missing") || status.contains("unavailable") {
-            present(decoded.status, if: presentsErrors)
+            present(Self.displayText(forReply: decoded.status), if: presentsErrors)
             WKInterfaceDevice.current().play(.failure)
         } else if presentsErrors {
             WKInterfaceDevice.current().play(.success)
+        }
+    }
+
+    /// The iPhone always replies in English, because `handleReply` searches the text for
+    /// words such as "rejected". Known failures are replaced only for display.
+    static func displayText(forReply status: String) -> String {
+        switch status {
+        case "Accessory state is unavailable on iPhone.":
+            String(localized: "Accessory state is unavailable on iPhone.")
+        case "Missing view selection.":
+            String(localized: "Missing view selection.")
+        case "View change rejected.":
+            String(localized: "View change rejected.")
+        case "Missing configuration payload.":
+            String(localized: "Missing configuration payload.")
+        case "Bluetooth is unavailable.":
+            String(localized: "Bluetooth is unavailable.")
+        default:
+            status
         }
     }
 
@@ -334,13 +353,13 @@ final class WatchConnectivityManager: NSObject, ObservableObject, WCSessionDeleg
 
     private func presentUnavailableMessage() {
         if !sessionStatus.isReachable {
-            errorMessage = "Open LumiFur on the paired iPhone and try again."
+            errorMessage = String(localized: "Open LumiFur on the paired iPhone and try again.")
         } else if controllerState.isInProgress {
-            errorMessage = "The controller is still connecting."
+            errorMessage = String(localized: "The controller is still connecting.")
         } else if !controllerState.isConnected {
-            errorMessage = "Connect the LumiFur controller first."
+            errorMessage = String(localized: "Connect the LumiFur controller first.")
         } else {
-            errorMessage = "Please wait for the current action to finish."
+            errorMessage = String(localized: "Please wait for the current action to finish.")
         }
     }
 

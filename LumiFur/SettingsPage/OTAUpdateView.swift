@@ -70,14 +70,14 @@ struct OTAUpdateView: View {
     private var versionSection: some View {
         Section("Firmware Status") {
             statusRow(
-                title: "Installed",
-                value: coordinator.installedVersionDisplay,
+                title: LocalizedStringResource("Installed", comment: "Label for the installed firmware version."),
+                value: versionText(coordinator.installedVersionDisplay),
                 valueColor: .primary
             )
 
             statusRow(
-                title: "Latest",
-                value: coordinator.latestVersionDisplay,
+                title: LocalizedStringResource("Latest", comment: "Label for the latest available firmware version."),
+                value: versionText(coordinator.latestVersionDisplay),
                 valueColor: .primary
             )
 
@@ -210,7 +210,7 @@ struct OTAUpdateView: View {
             if let release = coordinator.selectedRelease {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        Text(release.displayName)
+                        Text(verbatim: release.displayName)
                             .font(.headline)
                         Spacer()
                         Text(release.publishedAt, style: .date)
@@ -225,7 +225,7 @@ struct OTAUpdateView: View {
                     }
 
                     MarkdownTextView(
-                        markdown: release.body?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "_No release notes provided._"
+                        markdown: release.body?.trimmingCharacters(in: .whitespacesAndNewlines) ?? String(localized: "_No release notes provided._", comment: "Markdown. Keep the underscores, which make the text italic.")
                     )
                     .font(.footnote)
                 }
@@ -239,11 +239,17 @@ struct OTAUpdateView: View {
         }
     }
 
-    private func statusRow(title: String, value: String, valueColor: Color) -> some View {
+    /// The coordinator uses "Unknown" as a marker, so it's only replaced when shown.
+    private func versionText(_ version: String) -> String {
+        guard version == FirmwareUpdateCoordinator.unknownVersion else { return version }
+        return String(localized: "Unknown", comment: "Shown instead of a firmware version that can't be determined.")
+    }
+
+    private func statusRow(title: LocalizedStringResource, value: String, valueColor: Color) -> some View {
         HStack {
             Text(title)
             Spacer()
-            Text(value)
+            Text(verbatim: value)
                 .foregroundStyle(valueColor)
         }
     }
@@ -251,18 +257,22 @@ struct OTAUpdateView: View {
     private func formatRemainingTime(_ seconds: TimeInterval) -> String {
         let totalSeconds = max(Int(seconds.rounded()), 0)
         if totalSeconds < 60 {
-            return "< 1 min"
+            return String(localized: "< 1 min", comment: "Remaining time: less than one minute.")
         }
 
         let minutes = totalSeconds / 60
         let hours = minutes / 60
         let remainingMinutes = minutes % 60
 
+        // Whole minutes only, so the duration never rounds up.
+        let duration = Duration.seconds((hours * 60 + remainingMinutes) * 60)
         if hours > 0 {
-            return "\(hours)h \(remainingMinutes)m"
+            return duration.formatted(
+                .units(allowed: [.hours, .minutes], width: .narrow, zeroValueUnits: .show(length: 1))
+            )
         }
 
-        return "\(minutes)m"
+        return duration.formatted(.units(allowed: [.minutes], width: .narrow))
     }
 }
 
@@ -273,14 +283,14 @@ private final class FirmwareUpdateCoordinator: ObservableObject {
         case updateAvailable
         case unableToDetermine
 
-        var label: String {
+        var label: LocalizedStringResource {
             switch self {
             case .upToDate:
-                return "Up to date"
+                return LocalizedStringResource("Up to date", comment: "Firmware status, shown in a small badge.")
             case .updateAvailable:
-                return "Update available"
+                return LocalizedStringResource("Update available", comment: "Firmware status, shown in a small badge.")
             case .unableToDetermine:
-                return "Unable to determine"
+                return LocalizedStringResource("Unable to determine", comment: "Firmware status, shown in a small badge.")
             }
         }
 
@@ -296,11 +306,13 @@ private final class FirmwareUpdateCoordinator: ObservableObject {
         }
     }
 
+    static let unknownVersion = "Unknown"
+
     @Published private(set) var selectedRelease: GitHubRelease?
     @Published private(set) var selectedAsset: GitHubReleaseAsset?
     @Published private(set) var firmwareStatus: FirmwareStatus = .unableToDetermine
-    @Published private(set) var installedVersionDisplay: String = "Unknown"
-    @Published private(set) var latestVersionDisplay: String = "Unknown"
+    @Published private(set) var installedVersionDisplay: String = unknownVersion
+    @Published private(set) var latestVersionDisplay: String = unknownVersion
     @Published private(set) var isCheckingReleases = false
     @Published private(set) var isDownloading = false
     @Published private(set) var downloadProgress: Double = 0
@@ -313,9 +325,9 @@ private final class FirmwareUpdateCoordinator: ObservableObject {
     var canDownloadLatest: Bool { selectedRelease != nil && selectedAsset != nil }
 
     var downloadButtonTitle: String {
-        guard let release = selectedRelease else { return "Download Latest Firmware" }
+        guard let release = selectedRelease else { return String(localized: "Download Latest Firmware") }
         let tag = SemanticVersion.parse(release.tagName)?.displayString ?? release.tagName
-        return "Download Firmware \(tag)"
+        return String(localized: "Download Firmware \(tag)", comment: "The argument is a version number.")
     }
 
     private var releaseViewModel: ReleaseViewModel?
@@ -368,12 +380,12 @@ private final class FirmwareUpdateCoordinator: ObservableObject {
         latestVersionDisplay = selectedRelease
             .flatMap { SemanticVersion.parse($0.tagName)?.displayString }
             ?? selectedRelease?.tagName
-            ?? "Unknown"
+            ?? Self.unknownVersion
 
         evaluateFirmwareStatus()
 
         if selectedRelease != nil, selectedAsset == nil {
-            lastError = "No suitable OTA firmware binary was found in the latest release assets."
+            lastError = String(localized: "No suitable OTA firmware binary was found in the latest release assets.")
         }
     }
 
@@ -385,7 +397,7 @@ private final class FirmwareUpdateCoordinator: ObservableObject {
 
     func downloadLatestFirmware() async {
         guard let asset = selectedAsset else {
-            lastError = "No downloadable firmware asset is available."
+            lastError = String(localized: "No downloadable firmware asset is available.")
             return
         }
 
@@ -403,7 +415,7 @@ private final class FirmwareUpdateCoordinator: ObservableObject {
             }
 
             guard !data.isEmpty else {
-                lastError = "Downloaded firmware file is empty."
+                lastError = String(localized: "Downloaded firmware file is empty.")
                 downloadedFirmwareData = nil
                 return
             }
@@ -413,7 +425,7 @@ private final class FirmwareUpdateCoordinator: ObservableObject {
             if let expectedDigest = asset.expectedSHA256Digest {
                 let actualDigest = GitHubService.sha256Hex(of: data)
                 downloadIntegrityMessage = actualDigest == expectedDigest
-                    ? "Checksum verified against \(expectedDigest.prefix(12))…"
+                    ? String(localized: "Checksum verified against \(String(expectedDigest.prefix(12)))…", comment: "The argument is the start of a SHA-256 checksum.")
                     : nil
             } else {
                 downloadIntegrityMessage = nil
@@ -436,14 +448,14 @@ private final class FirmwareUpdateCoordinator: ObservableObject {
         do {
             guard let selectedFile = try result.get().first else { return }
             guard selectedFile.startAccessingSecurityScopedResource() else {
-                lastError = "Cannot access selected file (security scope denied)."
+                lastError = String(localized: "Cannot access selected file (security scope denied).")
                 return
             }
             defer { selectedFile.stopAccessingSecurityScopedResource() }
 
             let firmwareData = try Data(contentsOf: selectedFile)
             guard !firmwareData.isEmpty else {
-                lastError = "Selected firmware file is empty."
+                lastError = String(localized: "Selected firmware file is empty.")
                 return
             }
 
@@ -453,7 +465,7 @@ private final class FirmwareUpdateCoordinator: ObservableObject {
             onReady(firmwareData)
             downloadedFirmwareData = nil
         } catch {
-            lastError = "Failed to load firmware: \(error.localizedDescription)"
+            lastError = String(localized: "Failed to load firmware: \(error.localizedDescription)")
             downloadIntegrityMessage = nil
         }
     }
@@ -475,7 +487,7 @@ private final class FirmwareUpdateCoordinator: ObservableObject {
     private func normalizeVersionDisplay(_ raw: String) -> String {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty || trimmed == "N/A" || trimmed == "--" {
-            return "Unknown"
+            return Self.unknownVersion
         }
         return trimmed
     }

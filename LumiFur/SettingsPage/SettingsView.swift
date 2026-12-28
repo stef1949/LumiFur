@@ -274,15 +274,15 @@ struct SettingsIcon: View {
 
 /// A list row label with a `SettingsIcon` tile, for toggles, pickers and navigation rows.
 struct SettingsLabel: View {
-    let title: String
+    let title: LocalizedStringResource
     let icon: SettingsIcon
 
-    init(_ title: String, systemImage: String, color: Color) {
+    init(_ title: LocalizedStringResource, systemImage: String, color: Color) {
         self.title = title
         self.icon = SettingsIcon(systemImage: systemImage, color: color)
     }
 
-    init(_ title: String, icon: SettingsIcon) {
+    init(_ title: LocalizedStringResource, icon: SettingsIcon) {
         self.title = title
         self.icon = icon
     }
@@ -340,7 +340,7 @@ private struct SettingsDeviceRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                Text(title)
+                Text(verbatim: title)
                     .lineLimit(1)
                     .foregroundStyle(.primary)
                 Spacer()
@@ -369,6 +369,11 @@ private struct ControllerHeroSection: View {
 
     private var isConnected: Bool { accessoryViewModel.isConnected }
 
+    private var controllerName: String {
+        accessoryViewModel.targetPeripheral?.name
+            ?? String(localized: "LumiFur Controller", comment: "The product name, shown when the controller has no name of its own.")
+    }
+
     private var isScanning: Bool {
         accessoryViewModel.isScanning || accessoryViewModel.connectionState == .scanning
     }
@@ -381,7 +386,7 @@ private struct ControllerHeroSection: View {
                     .padding(.bottom, 8)
 
                 VStack(spacing: 4) {
-                    Text(accessoryViewModel.targetPeripheral?.name ?? "LumiFur Controller")
+                    Text(verbatim: controllerName)
                         .font(.title2.weight(.semibold))
                         .fontDesign(.rounded)
                         .multilineTextAlignment(.center)
@@ -476,20 +481,20 @@ private struct ControllerHeroSection: View {
     private var status: (text: String, systemImage: String, tint: Color) {
         switch accessoryViewModel.connectionState {
         case .connected:
-            return ("Connected", "checkmark.circle.fill", .green)
+            return (String(localized: "Connected", comment: "Status under the controller's name in Settings. One short line."), "checkmark.circle.fill", .green)
         case .connecting:
-            return ("Connecting…", "antenna.radiowaves.left.and.right", .secondary)
+            return (String(localized: "Connecting…", comment: "Status under the controller's name in Settings. One short line."), "antenna.radiowaves.left.and.right", .secondary)
         case .reconnecting:
-            return ("Reconnecting…", "antenna.radiowaves.left.and.right", .secondary)
+            return (String(localized: "Reconnecting…", comment: "Status under the controller's name in Settings. One short line."), "antenna.radiowaves.left.and.right", .secondary)
         case .failed:
-            return ("Connection Failed", "exclamationmark.circle.fill", .orange)
+            return (String(localized: "Connection Failed", comment: "Status under the controller's name in Settings. One short line."), "exclamationmark.circle.fill", .orange)
         case .bluetoothOff:
-            return ("Bluetooth Off", "exclamationmark.circle.fill", .orange)
+            return (String(localized: "Bluetooth Off", comment: "Status under the controller's name in Settings. One short line."), "exclamationmark.circle.fill", .orange)
         case .scanning, .disconnected, .unknown:
             if isScanning {
-                return ("Scanning…", "antenna.radiowaves.left.and.right", .secondary)
+                return (String(localized: "Scanning…", comment: "Status under the controller's name in Settings. One short line."), "antenna.radiowaves.left.and.right", .secondary)
             }
-            return ("Not Connected", "antenna.radiowaves.left.and.right.slash", .secondary)
+            return (String(localized: "Not Connected", comment: "Status under the controller's name in Settings. One short line."), "antenna.radiowaves.left.and.right.slash", .secondary)
         }
     }
 
@@ -507,10 +512,20 @@ private struct ControllerHeroSection: View {
 
     private var signalDescription: String {
         switch signalLevel {
-        case ..<0.25: return "Weak"
-        case ..<0.5: return "Fair"
-        case ..<0.75: return "Good"
-        default: return "Strong"
+        case ..<0.25: return String(localized: "Weak", comment: "Bluetooth signal strength, shown in a small chip.")
+        case ..<0.5: return String(localized: "Fair", comment: "Bluetooth signal strength, shown in a small chip.")
+        case ..<0.75: return String(localized: "Good", comment: "Bluetooth signal strength, shown in a small chip.")
+        default: return String(localized: "Strong", comment: "Bluetooth signal strength, shown in a small chip.")
+        }
+    }
+
+    // Whole phrases for VoiceOver, because adjectives change form in other languages.
+    private var spokenSignalDescription: String {
+        switch signalLevel {
+        case ..<0.25: return String(localized: "Weak signal", comment: "Bluetooth signal strength, read by VoiceOver.")
+        case ..<0.5: return String(localized: "Fair signal", comment: "Bluetooth signal strength, read by VoiceOver.")
+        case ..<0.75: return String(localized: "Good signal", comment: "Bluetooth signal strength, read by VoiceOver.")
+        default: return String(localized: "Strong signal", comment: "Bluetooth signal strength, read by VoiceOver.")
         }
     }
 
@@ -543,9 +558,9 @@ private struct ControllerHeroSection: View {
 
     private var chipsAccessibilityLabel: String {
         var parts: [String] = []
-        if let firmware { parts.append("Firmware \(firmware)") }
-        parts.append("\(signalDescription) signal")
-        if let temperature { parts.append("Temperature \(temperature)") }
+        if let firmware { parts.append(String(localized: "Firmware \(firmware)", comment: "Read by VoiceOver. The argument is a version number.")) }
+        parts.append(spokenSignalDescription)
+        if let temperature { parts.append(String(localized: "Temperature \(temperature)", comment: "Read by VoiceOver. The argument is a formatted temperature, such as 24°C.")) }
         return parts.joined(separator: ", ")
     }
 
@@ -588,7 +603,7 @@ private struct HeroChip: View {
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: systemImage, variableValue: variableValue)
-            Text(text)
+            Text(verbatim: text)
         }
         .font(.caption.weight(.semibold))
         .fontDesign(.rounded)
@@ -619,6 +634,11 @@ private struct DeviceSections: View {
 
     @State private var showDisconnectConfirmation = false
 
+    private var controllerName: String {
+        accessoryViewModel.targetPeripheral?.name
+            ?? String(localized: "LumiFur Controller", comment: "The product name, shown when the controller has no name of its own.")
+    }
+
     var body: some View {
         Group {
             if accessoryViewModel.isConnected {
@@ -642,7 +662,7 @@ private struct DeviceSections: View {
                 LabeledContent("Build", value: info.build)
                 LabeledContent("Compat", value: "\(info.compat)+")
                 LabeledContent("ID") {
-                    Text(info.id)
+                    Text(verbatim: info.id)
                         .font(.body.monospaced())
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -676,7 +696,7 @@ private struct DeviceSections: View {
             }
             .accessibilityHint("Disconnect from this controller")
             .confirmationDialog(
-                "Disconnect from \(accessoryViewModel.targetPeripheral?.name ?? "LumiFur Controller")?",
+                "Disconnect from \(controllerName)?",
                 isPresented: $showDisconnectConfirmation,
                 titleVisibility: .visible
             ) {
@@ -693,7 +713,7 @@ private struct DeviceSections: View {
         Section {
             ForEach(accessoryViewModel.discoveredDevices) { device in
                 SettingsDeviceRow(
-                    title: device.name,
+                    title: device.displayName,
                     rssi: device.rssi,
                     isConnecting: accessoryViewModel.isConnecting && accessoryViewModel.connectingPeripheral?.id == device.id,
                     isDisabled: accessoryViewModel.isConnecting,
@@ -717,7 +737,7 @@ private struct DeviceSections: View {
             Section("Previously Connected") {
                 ForEach(accessoryViewModel.previouslyConnectedDevices) { storedDevice in
                     SettingsDeviceRow(
-                        title: storedDevice.name,
+                        title: storedDevice.displayName,
                         rssi: nil,
                         isConnecting: accessoryViewModel.isConnecting &&
                                      accessoryViewModel.connectingPeripheral?.id.uuidString == storedDevice.id,
@@ -740,9 +760,12 @@ private struct DeviceSections: View {
 
     private var devicesFooter: String {
         if accessoryViewModel.discoveredDevices.isEmpty && !accessoryViewModel.isScanning {
-            return "\(accessoryViewModel.connectionStatus). No devices found."
+            return String(
+                localized: "\(accessoryViewModel.connectionState.localizedLabel). No devices found.",
+                comment: "The argument is the connection status, such as Disconnected."
+            )
         }
-        return accessoryViewModel.connectionStatus
+        return accessoryViewModel.connectionState.localizedLabel
     }
 }
 
@@ -757,10 +780,17 @@ private struct AboutSection: View {
     let firmwareVersion: String
     let isConnected: Bool
 
+    // "N/A" is the view model's marker for no version, so it's only replaced here.
+    private var firmwareText: String {
+        firmwareVersion == "N/A"
+            ? String(localized: "N/A", comment: "Not available. Shown instead of a firmware version.")
+            : firmwareVersion
+    }
+
     var body: some View {
         Section {
             LabeledContent("App Version", value: AppInfo.versionDisplay)
-            LabeledContent("Controller Firmware", value: firmwareVersion)
+            LabeledContent("Controller Firmware", value: firmwareText)
                 .opacity(isConnected ? 1 : 0.5)
         } header: {
             Text("About")
@@ -876,9 +906,9 @@ private extension AppIconPickerSection {
 
 // MARK: App Icon Helpers
 private func displayName(for iconName: String?) -> String {
-        if iconName == nil { return "Default" }
-        return appIcons.first(where: { $0.iconName == iconName })?.displayName
-            ?? "Custom"
+        if iconName == nil { return String(localized: "Default", comment: "The default app icon, or the default boop behaviour.") }
+        return appIcons.first(where: { $0.iconName == iconName }).map { String(localized: $0.displayName) }
+            ?? String(localized: "Custom", comment: "Tab title, and the label of an app icon that isn't in the list.")
     }
 private func iconAssetName(for iconName: String?) -> String {
         if let iconName,

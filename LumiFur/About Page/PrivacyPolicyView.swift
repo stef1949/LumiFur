@@ -63,7 +63,7 @@ struct PrivacyPolicyView: View {
         guard let url = URL(string:
             "https://raw.githubusercontent.com/stef1949/LumiFur/main/docs/PRIVACY_POLICY.md"
         ) else {
-            errorMessage = "Invalid URL."
+            errorMessage = String(localized: "Invalid URL.")
             isLoading = false
             return
         }
