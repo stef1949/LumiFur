@@ -36,6 +36,23 @@ Keep these the same:
 
 If you'd rather not use Xcode, open a **Translation correction** issue instead.
 
+## README Picture
+
+The picture at the top of the README shows the current app. After a merge to `main` that changes
+the app, a workflow makes it again and publishes it to the `readme-assets` branch, so don't commit
+it yourself. On a pull request, the new picture is attached to the workflow run.
+
+To make it on your Mac, from the root of the repository:
+
+```sh
+scripts/readme-images/make.sh ~/Desktop/readme-picture
+```
+
+This takes a few minutes and leaves `lumifur.png` in that folder. You need Xcode with an iOS and a
+watchOS simulator of the same version as its SDKs, but no visor and no signing. The script makes
+its own simulators and deletes them afterwards. If it fails, look at the logs in the `work` folder
+next to the picture.
+
 ## Code of Conduct
 
 ### Our Pledge
