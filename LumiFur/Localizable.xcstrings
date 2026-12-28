@@ -1181,6 +1181,22 @@
         }
       }
     },
+    "Change LumiFur View" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "LumiFur-Ansicht wechseln"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Changer la vue LumiFur"
+          }
+        }
+      }
+    },
     "Changes are saved to the controller immediately." : {
       "localizations" : {
         "de" : {
@@ -1193,6 +1209,22 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Les modifications sont immédiatement enregistrées sur le contrôleur."
+          }
+        }
+      }
+    },
+    "Changes the currently displayed view on the LumiFur device." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wechselt die aktuell angezeigte Ansicht auf dem LumiFur-Gerät."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Change la vue actuellement affichée sur l’appareil LumiFur."
           }
         }
       }

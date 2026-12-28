@@ -354,4 +354,31 @@ struct WidgetCommandTests {
         #expect(vm.selectedView == 1)
         #expect(!vm.showError)
     }
+
+    @Test("The app checks for a command as soon as one is saved")
+    @MainActor
+    func testSavedCommandIsNoticed() async throws {
+        // An old command is used because it is cleared without a visor.
+        let (vm, commands) = try makeViewModel(commandAge: 3600)
+        NotificationCenter.default.post(name: .widgetCommandSaved, object: nil)
+        for _ in 0..<100 where commands.loadPendingCommand() != nil {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+
+        #expect(commands.loadPendingCommand() == nil)
+        withExtendedLifetime(vm) {}
+    }
+
+    @Test("Next View runs in the app and saves a command")
+    @MainActor
+    func testNextViewIntent() async throws {
+        let commands = WidgetSnapshotStore()
+        commands.clearPendingCommand()
+        defer { commands.clearPendingCommand() }
+
+        let result = try await ChangeLumiFurViewIntent().perform()
+
+        #expect(ChangeLumiFurViewIntent.openAppWhenRun)
+        #expect(commands.loadPendingCommand()?.selectedView == result.value)
+    }
 }

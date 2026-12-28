@@ -1067,6 +1067,17 @@ final class AccessoryViewModel: ObservableObject {
     
     private func registerObservers() {
         let selfBox = WeakUncheckedSendableBox(self)
+        notificationTokens.append(
+            NotificationCenter.default.addObserver(
+                forName: .widgetCommandSaved,
+                object: nil,
+                queue: .main
+            ) { _ in
+                Task { @MainActor in
+                    selfBox.value?.processPendingWidgetCommandIfNeeded()
+                }
+            }
+        )
         #if canImport(UIKit)
         notificationTokens.append(
             NotificationCenter.default.addObserver(
