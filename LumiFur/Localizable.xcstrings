@@ -262,6 +262,23 @@
         }
       }
     },
+    "Show Next Face" : {
+      "comment" : "Control and intent that advance the visor to the next face.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nächstes Gesicht anzeigen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Afficher le visage suivant"
+          }
+        }
+      }
+    },
     "Show Quick Controls" : {
       "comment" : "Menu item.",
       "localizations" : {
@@ -3697,6 +3714,23 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Réglages"
+          }
+        }
+      }
+    },
+    "Show the next face on your LumiFur visor." : {
+      "comment" : "Description of the control that advances the face.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zeige das nächste Gesicht auf deinem LumiFur-Visier an."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Affichez le visage suivant sur votre visière LumiFur."
           }
         }
       }

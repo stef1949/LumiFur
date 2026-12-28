@@ -295,3 +295,126 @@ struct ScrollSpeedTests {
         #expect(complete?.isError == false)
     }
 }
+
+@Suite("Shared app group")
+struct SharedAppGroupTests {
+    /// The app groups a built program was signed with, read from the program file itself.
+    private func appGroups(ofExecutableIn bundle: Bundle) throws -> [String] {
+        let program = try Data(contentsOf: #require(bundle.executableURL))
+        let key = try #require(program.range(of: Data("<key>com.apple.security.application-groups</key>".utf8)))
+        let start = try #require(program.range(of: Data("<?xml".utf8), options: .backwards, in: 0..<key.lowerBound))
+        let end = try #require(program.range(of: Data("</plist>".utf8), in: key.upperBound..<program.count))
+        let plist = try PropertyListSerialization.propertyList(
+            from: program.subdata(in: start.lowerBound..<end.upperBound),
+            format: nil
+        )
+        let entitlements = try #require(plist as? [String: Any])
+        return try #require(entitlements["com.apple.security.application-groups"] as? [String])
+    }
+
+    @Test("The app is signed for the shared suite")
+    func testAppEntitlement() throws {
+        #expect(try appGroups(ofExecutableIn: .main).contains(SharedDataKeys.suiteName))
+    }
+
+    @Test("The widget is signed for the shared suite")
+    func testWidgetEntitlement() throws {
+        let plugIns = try #require(Bundle.main.builtInPlugInsURL)
+        let widgets = try FileManager.default.contentsOfDirectory(at: plugIns, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "appex" }
+        let widget = try #require(widgets.first.flatMap(Bundle.init(url:)))
+        #expect(try appGroups(ofExecutableIn: widget).contains(SharedDataKeys.suiteName))
+    }
+
+    @Test("A saved snapshot can be read by a second store")
+    func testSnapshotIsShared() throws {
+        let suiteName = "com.richies3d.LumiFur.tests.\(#function)"
+        let writer = try #require(UserDefaults(suiteName: suiteName))
+        let reader = try #require(UserDefaults(suiteName: suiteName))
+        writer.removePersistentDomain(forName: suiteName)
+        defer { writer.removePersistentDomain(forName: suiteName) }
+
+        var snapshot = WidgetSnapshot.placeholder
+        snapshot.selectedView = 7
+        snapshot.controllerName = "Test"
+        WidgetSnapshotStore(defaults: writer).saveSnapshot(snapshot)
+
+        #expect(WidgetSnapshotStore(defaults: reader).loadSnapshot() == snapshot)
+    }
+}
+
+@Suite("Widget commands")
+struct WidgetCommandTests {
+    @MainActor
+    private func makeViewModel(
+        commandAge: TimeInterval,
+        testName: String = #function
+    ) throws -> (AccessoryViewModel, WidgetSnapshotStore) {
+        let suiteName = "com.richies3d.LumiFur.tests.\(testName)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        let commands = WidgetSnapshotStore(defaults: defaults)
+        commands.savePendingCommand(
+            PendingWidgetCommand(id: UUID(), createdAt: .now - commandAge, kind: .setView, selectedView: 5)
+        )
+        let vm = AccessoryViewModel(
+            client: BLEClient(),
+            store: StoredPeripheralStore(defaults: defaults),
+            defaults: defaults,
+            widgetSnapshotStore: commands
+        )
+        return (vm, commands)
+    }
+
+    @Test("An old command is dropped, connected or not", arguments: [ConnectionState.disconnected, .connected])
+    @MainActor
+    func testOldCommand(state: ConnectionState) throws {
+        let (vm, commands) = try makeViewModel(commandAge: 3600, testName: "old-\(state.rawValue)")
+        vm.connectionState = state
+        vm.processPendingWidgetCommandIfNeeded()
+
+        #expect(commands.loadPendingCommand() == nil)
+        #expect(vm.selectedView == 1)
+        #expect(!vm.showError)
+    }
+
+    @Test("A new command waits quietly until the visor is ready", arguments: [ConnectionState.disconnected, .connected])
+    @MainActor
+    func testNewCommandWaits(state: ConnectionState) throws {
+        // No visor is attached, so "connected" here is the moment before it can take a view.
+        let (vm, commands) = try makeViewModel(commandAge: 0, testName: "new-\(state.rawValue)")
+        vm.connectionState = state
+        vm.processPendingWidgetCommandIfNeeded()
+
+        #expect(commands.loadPendingCommand()?.selectedView == 5)
+        #expect(vm.selectedView == 1)
+        #expect(!vm.showError)
+    }
+
+    @Test("The app checks for a command as soon as one is saved")
+    @MainActor
+    func testSavedCommandIsNoticed() async throws {
+        // An old command is used because it is cleared without a visor.
+        let (vm, commands) = try makeViewModel(commandAge: 3600)
+        NotificationCenter.default.post(name: .widgetCommandSaved, object: nil)
+        for _ in 0..<100 where commands.loadPendingCommand() != nil {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+
+        #expect(commands.loadPendingCommand() == nil)
+        withExtendedLifetime(vm) {}
+    }
+
+    @Test("Next View runs in the app and saves a command")
+    @MainActor
+    func testNextViewIntent() async throws {
+        let commands = WidgetSnapshotStore()
+        commands.clearPendingCommand()
+        defer { commands.clearPendingCommand() }
+
+        let result = try await ChangeLumiFurViewIntent().perform()
+
+        #expect(ChangeLumiFurViewIntent.openAppWhenRun)
+        #expect(commands.loadPendingCommand()?.selectedView == result.value)
+    }
+}

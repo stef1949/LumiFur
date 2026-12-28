@@ -228,6 +228,13 @@
 			);
 			target = 35AE1A492D5D24C600FDD29E /* LumiFur WidgetExtension */;
 		};
+		35B7C0A12F00A1B200E5D001 /* Exceptions for "LumiFur Widget" folder in "LumiFur" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				AppIntent.swift,
+			);
+			target = 35DA3A5B2C8739FB0039D19D /* LumiFur */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -263,6 +270,7 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				35AE1A612D5D24C700FDD29E /* Exceptions for "LumiFur Widget" folder in "LumiFur WidgetExtension" target */,
+				35B7C0A12F00A1B200E5D001 /* Exceptions for "LumiFur Widget" folder in "LumiFur" target */,
 			);
 			path = "LumiFur Widget";
 			sourceTree = "<group>";
