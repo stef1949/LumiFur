@@ -144,7 +144,8 @@ struct ContentView: View {
     @ObservedObject var bleModel: AccessoryViewModel
     
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding: Bool = false
-    @AppStorage("fancyMode") private var fancyMode: Bool = false
+    // Fancy Mode is hidden for now, see AdvancedSettingsPage.
+    // @AppStorage("fancyMode") private var fancyMode: Bool = false
     //@AppStorage("charts") var isChartsExpanded = false
     @AppStorage("charts") var isChartsExpanded = false // This now drives the ChartView
     @State private var customMessageText: String = ""
@@ -743,22 +744,50 @@ struct ContentView: View {
                     bleModel.sendScrollText(customMessageText)
                 }
             }
-            HStack(spacing: 12) {
-                Text("Speed")
+            HStack(spacing: 8) {
+                Text("Slow", comment: "Left end of the row of message speed buttons 1 to 4. Very little room: about 8 characters.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                ForEach([100, 150, 200, 250], id: \.self) { s in
-                    Button("\(s)") {
-                        bleModel.sendScrollSpeed(UInt8(s))
+                    .accessibilityHidden(true)
+                ForEach(1...Self.messageSpeeds.count, id: \.self) { position in
+                    Button {
+                        bleModel.sendScrollSpeed(Self.messageSpeeds[position - 1])
+                    } label: {
+                        Text(position, format: .number)
                     }
+                    .font(.subheadline)
                     .buttonStyle(.bordered)
                     .disabled(!bleModel.isConnected)
+                    .accessibilityLabel(messageSpeedLabel(position: position))
                 }
+                Text("Fast", comment: "Right end of the row of message speed buttons 1 to 4. Very little room: about 8 characters.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
             }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text("Speed"))
         }
         .padding(12)
         .frame(width: 300, height: 160)  // Slightly increased height for better spacing
         //.glassEffect(.regular.tint(.blue))
+    }
+
+    /// The value each speed button sends, from button 1 (slowest) to button 4 (fastest).
+    /// The visor uses the value as a delay, so a lower value scrolls faster.
+    /// Each button is about twice as fast as the one before: about 127, 63, 31 and 16 ms per pixel step.
+    /// Button 4 is the visor's factory default.
+    static let messageSpeeds: [UInt8] = [240, 105, 37, 4]
+
+    private func messageSpeedLabel(position: Int) -> Text {
+        switch position {
+        case 1:
+            Text("Speed 1 of 4, slowest", comment: "VoiceOver label of the first message speed button.")
+        case Self.messageSpeeds.count:
+            Text("Speed 4 of 4, fastest", comment: "VoiceOver label of the last message speed button.")
+        default:
+            Text("Speed \(position) of 4", comment: "VoiceOver label of the middle message speed buttons. The argument is 2 or 3.")
+        }
     }
 
     private static let messageTooLongText = LocalizedStringResource(
@@ -1132,7 +1161,11 @@ private struct DashboardRecoveryView: View {
 
     var body: some View {
         ContentUnavailableView {
-            Label(state.recoveryTitle, systemImage: state.recoverySymbol)
+            Label {
+                Text(state.recoveryTitle)
+            } icon: {
+                state.recoveryImage
+            }
         } description: {
             Text(state.recoveryMessage)
         } actions: {
@@ -1232,22 +1265,23 @@ private extension DashboardState {
         }
     }
 
-    var recoverySymbol: String {
+    var recoveryImage: Image {
         switch self {
         case .checkingBluetooth, .scanning, .connecting, .reconnecting:
-            return "antenna.radiowaves.left.and.right"
+            return Image(systemName: "antenna.radiowaves.left.and.right")
         case .permissionDenied:
-            return "hand.raised.fill"
+            return Image(systemName: "hand.raised.fill")
         case .bluetoothOff:
-            return "bluetooth"
+            // A custom symbol from the asset catalog. SF Symbols has no Bluetooth symbol.
+            return Image("bluetooth.slash.fill")
         case .unsupported:
-            return "xmark.circle"
+            return Image(systemName: "xmark.circle")
         case .temporarilyUnavailable, .failed:
-            return "exclamationmark.triangle"
+            return Image(systemName: "exclamationmark.triangle")
         case .disconnected:
-            return "link.badge.plus"
+            return Image(systemName: "link.badge.plus")
         case .connected:
-            return "checkmark.circle"
+            return Image(systemName: "checkmark.circle")
         }
     }
 }

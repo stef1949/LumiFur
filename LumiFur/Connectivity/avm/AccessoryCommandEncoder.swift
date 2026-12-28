@@ -95,10 +95,10 @@ enum AccessoryCommandEncoder {
         return packet
     }
 
-    /// Encodes the scrolling speed command.
+    /// Encodes the scrolling speed command. The visor accepts 1 to 500, and this packet has one byte for it.
+    /// In the firmware the value is a delay, so a higher number scrolls more slowly.
     static func scrollSpeed(_ speed: UInt8) -> Data {
-        let clamped = UInt8(max(1, min(100, Int(speed))))
-        return Data([0x02, clamped])
+        Data([0x02, max(1, speed)])
     }
 
     /// Encodes the OTA start packet.

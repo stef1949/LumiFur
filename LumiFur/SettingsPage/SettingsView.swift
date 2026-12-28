@@ -42,7 +42,8 @@ struct SettingsView: View {
     @ObservedObject var bleModel: AccessoryViewModel
 
     // AppStorage for simple, persistent user settings.
-    @AppStorage("fancyMode") private var fancyMode = false
+    // Fancy Mode is hidden for now, see AdvancedSettingsPage.
+    // @AppStorage("fancyMode") private var fancyMode = false
 
     // Local UI state.
     @State private var showOnboarding = false
@@ -128,7 +129,7 @@ struct SettingsView: View {
                 NavigationLink {
                     AdvancedSettingsPage(
                         bleModel: bleModel,
-                        fancyMode: $fancyMode,
+                        // fancyMode: $fancyMode,
                         onResetToDefaults: resetAdvancedPreferences
                     )
                 } label: {
@@ -234,7 +235,7 @@ struct SettingsView: View {
 
     @MainActor
     private func resetAdvancedPreferences() {
-        fancyMode = false
+        // fancyMode = false
         tempUnitRaw = TempUnit.celsius.rawValue
 
         _ = bleModel.resetConfigurationToDefaults(syncToDevice: bleModel.isConnected)
@@ -1195,7 +1196,7 @@ private struct ConfigSections: View {
 
 private struct AdvancedSettingsPage: View {
     @ObservedObject var bleModel: AccessoryViewModel
-    @Binding var fancyMode: Bool
+    // @Binding var fancyMode: Bool
     let onResetToDefaults: () -> Void
 
     @State private var showResetConfirmation = false
@@ -1203,7 +1204,8 @@ private struct AdvancedSettingsPage: View {
     var body: some View {
         List {
             Section {
-                Toggle("Fancy Mode", isOn: $fancyMode)
+                // Fancy Mode is hidden until its visual effect returns. The saved "fancyMode" setting is kept.
+                // Toggle("Fancy Mode", isOn: $fancyMode)
                 NavigationLink("Connection Parameters") {
                     AdvancedSettingsView(bleModel: bleModel)
                 }

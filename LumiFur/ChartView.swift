@@ -153,9 +153,14 @@ struct ChartView: View, Equatable {
                 AxisMarks(preset: .automatic, position: .leading) { axisValue in
                     AxisValueLabel {
                         if let y = axisValue.as(Double.self) {
+                            // `.asProvided` keeps the unit chosen in the app. Without it, the region decides.
                             Text(
                                 Measurement(value: y, unit: displayUnit.unit),
-                                format: .measurement(width: .abbreviated)
+                                format: .measurement(
+                                    width: .abbreviated,
+                                    usage: .asProvided,
+                                    numberFormatStyle: .number.precision(.fractionLength(0...1))
+                                )
                             )
                         }
                     }
