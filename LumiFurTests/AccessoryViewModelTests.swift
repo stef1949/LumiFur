@@ -306,3 +306,52 @@ struct SharedAppGroupTests {
         #expect(WidgetSnapshotStore(defaults: reader).loadSnapshot() == snapshot)
     }
 }
+
+@Suite("Widget commands")
+struct WidgetCommandTests {
+    @MainActor
+    private func makeViewModel(
+        commandAge: TimeInterval,
+        testName: String = #function
+    ) throws -> (AccessoryViewModel, WidgetSnapshotStore) {
+        let suiteName = "com.richies3d.LumiFur.tests.\(testName)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        let commands = WidgetSnapshotStore(defaults: defaults)
+        commands.savePendingCommand(
+            PendingWidgetCommand(id: UUID(), createdAt: .now - commandAge, kind: .setView, selectedView: 5)
+        )
+        let vm = AccessoryViewModel(
+            client: BLEClient(),
+            store: StoredPeripheralStore(defaults: defaults),
+            defaults: defaults,
+            widgetSnapshotStore: commands
+        )
+        return (vm, commands)
+    }
+
+    @Test("An old command is dropped, connected or not", arguments: [ConnectionState.disconnected, .connected])
+    @MainActor
+    func testOldCommand(state: ConnectionState) throws {
+        let (vm, commands) = try makeViewModel(commandAge: 3600, testName: "old-\(state.rawValue)")
+        vm.connectionState = state
+        vm.processPendingWidgetCommandIfNeeded()
+
+        #expect(commands.loadPendingCommand() == nil)
+        #expect(vm.selectedView == 1)
+        #expect(!vm.showError)
+    }
+
+    @Test("A new command waits quietly until the visor is ready", arguments: [ConnectionState.disconnected, .connected])
+    @MainActor
+    func testNewCommandWaits(state: ConnectionState) throws {
+        // No visor is attached, so "connected" here is the moment before it can take a view.
+        let (vm, commands) = try makeViewModel(commandAge: 0, testName: "new-\(state.rawValue)")
+        vm.connectionState = state
+        vm.processPendingWidgetCommandIfNeeded()
+
+        #expect(commands.loadPendingCommand()?.selectedView == 5)
+        #expect(vm.selectedView == 1)
+        #expect(!vm.showError)
+    }
+}
