@@ -20,6 +20,20 @@ simulator=""
 # Runs a command and stops it after a number of seconds. macOS has no `timeout`.
 limit() { perl -e 'alarm shift; exec @ARGV or exit 127' "$@"; }
 
+# Runs a simulator command and prints how long it took. The limits are generous, because GitHub's
+# runners can be many times slower than a Mac on a desk. They only stop a simulator that hangs.
+step() { # name, seconds, simctl arguments...
+    local name=$1 seconds=$2 start=$SECONDS status=0
+    shift 2
+    limit "$seconds" xcrun simctl "$@" >/dev/null || status=$?
+    if [ "$status" -eq 0 ]; then
+        echo "  $name: $((SECONDS - start)) s"
+    else
+        echo "  $name: failed after $((SECONDS - start)) s (status $status, limit $seconds s)" >&2
+    fi
+    return "$status"
+}
+
 remove_simulator() {
     [ -n "$simulator" ] || return 0
     limit 60 xcrun simctl shutdown "$simulator" >/dev/null 2>&1 || true
@@ -46,35 +60,37 @@ try_shot() { # iphone|watch, app, launch arguments...
     shift 2
     read -r type runtime <"$work/$kind.simulator" || return 1
     bundle=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist") || return 1
-    simulator=$(limit 60 xcrun simctl create "LumiFur README $kind" "$type" "$runtime") || return 1
-    limit 60 xcrun simctl boot "$simulator" || return 1
-    # The first start can take more than seven minutes on GitHub's runners.
-    limit 720 xcrun simctl bootstatus "$simulator" >/dev/null || return 1
+    simulator=$(limit 300 xcrun simctl create "LumiFur README $kind" "$type" "$runtime") || return 1
+    step "Boot" 300 boot "$simulator" || return 1
+    step "Finish starting" 720 bootstatus "$simulator" || return 1
     if [ "$kind" = iphone ]; then
-        limit 60 xcrun simctl ui "$simulator" appearance light || return 1
-        limit 60 xcrun simctl status_bar "$simulator" override --time 9:41 --batteryState discharging \
+        step "Light appearance" 300 ui "$simulator" appearance light || return 1
+        step "Status bar" 300 status_bar "$simulator" override --time 9:41 --batteryState discharging \
             --batteryLevel 100 --wifiBars 3 --cellularMode active --cellularBars 4 || return 1
     fi
-    limit 180 xcrun simctl install "$simulator" "$app" || return 1
+    step "Install" 600 install "$simulator" "$app" || return 1
     # The first launch after installing is slow and can ignore the arguments that skip onboarding.
-    limit 120 xcrun simctl launch "$simulator" "$bundle" "$@" >/dev/null || return 1
+    # It only warms up the simulator, so carry on if it fails.
+    step "First launch" 600 launch "$simulator" "$bundle" "$@" || true
     sleep 5
-    limit 120 xcrun simctl launch --terminate-running-process "$simulator" "$bundle" "$@" >/dev/null || return 1
+    step "Launch" 600 launch --terminate-running-process "$simulator" "$bundle" "$@" || return 1
 
-    end=$((SECONDS + 90))
+    end=$((SECONDS + 300))
     while [ "$SECONDS" -lt "$end" ]; do
         sleep 3
-        limit 30 xcrun simctl io "$simulator" screenshot "$work/$kind-new.png" >/dev/null 2>&1 || return 1
+        # A slow screenshot isn't final either: the loop tries again until its time is up.
+        limit 120 xcrun simctl io "$simulator" screenshot "$work/$kind-new.png" >/dev/null 2>&1 || continue
         if "$tool" check "$kind" "$work/$kind-new.png" 2>"$work/$kind-check.txt"; then
             # Take it again once animations are over.
             sleep 3
-            limit 30 xcrun simctl io "$simulator" screenshot "$work/$kind-new.png" >/dev/null 2>&1 || return 1
+            limit 120 xcrun simctl io "$simulator" screenshot "$work/$kind-new.png" >/dev/null 2>&1 || return 1
             "$tool" check "$kind" "$work/$kind-new.png" || return 1
             mv "$work/$kind-new.png" "$work/$kind.png"
             return 0
         fi
     done
-    cat "$work/$kind-check.txt" >&2
+    echo "  No good screenshot in time." >&2
+    cat "$work/$kind-check.txt" >&2 || true
     return 1
 }
 
