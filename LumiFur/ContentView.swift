@@ -726,9 +726,12 @@ struct ContentView: View {
         VStack(spacing: 12) {
             Text("Custom Message")
                 .font(.headline)
-            TextField("Type…", text: $customMessageText)
-                //.textFieldStyle(.roundedBorder)
-                .autocorrectionDisabled(true)
+            VStack(alignment: .leading, spacing: 4) {
+                TextField("Type…", text: $customMessageText)
+                    //.textFieldStyle(.roundedBorder)
+                    .autocorrectionDisabled(true)
+                customMessageSpaceView
+            }
             HStack {
                 Spacer()
                 Button("Cancel") {
@@ -754,8 +757,44 @@ struct ContentView: View {
             }
         }
         .padding(12)
-        .frame(width: 300, height: 140)  // Slightly increased height for better spacing
+        .frame(width: 300, height: 160)  // Slightly increased height for better spacing
         //.glassEffect(.regular.tint(.blue))
+    }
+
+    private static let messageTooLongText = LocalizedStringResource(
+        "Too long. The end won't be sent.",
+        comment: "Warning below the custom message field, also read out once by VoiceOver. The visor gets only the start of the message. One line."
+    )
+
+    /// How much space is left in the custom message. Shown as a percentage because the limit
+    /// is in bytes, so it does not match a number of letters.
+    private var customMessageSpaceView: some View {
+        let isTooLong = ScrollMessageLimit.isTooLong(customMessageText)
+        return Group {
+            if isTooLong {
+                Label {
+                    Text(Self.messageTooLongText)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                }
+                .foregroundStyle(.red)
+            } else {
+                Text(
+                    "Space left: \(ScrollMessageLimit.freeShare(for: customMessageText), format: .percent)",
+                    comment: "Below the custom message field: how much more text fits. The argument is a percentage, such as 40%. One line."
+                )
+                .foregroundStyle(.secondary)
+            }
+        }
+        .font(.caption)
+        .lineLimit(1)
+        .onChange(of: isTooLong) { _, isTooLong in
+            // Announce the limit once when it is passed, not on every keystroke.
+            guard isTooLong else { return }
+            var announcement = AttributedString(localized: Self.messageTooLongText)
+            announcement.accessibilitySpeechAnnouncementPriority = .high
+            AccessibilityNotification.Announcement(announcement).post()
+        }
     }
     
     // Quick Controls content used in both popover and sheet
