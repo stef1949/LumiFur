@@ -3870,7 +3870,7 @@
       }
     },
     "Space left: %@" : {
-      "comment" : "Below the custom message field: how much more text fits. The argument is a percentage, such as 40%. One line.",
+      "comment" : "Above the custom message field: how much more text fits. The argument is a percentage, such as 40%. One line.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -4369,7 +4369,7 @@
       }
     },
     "Too long. The end won't be sent." : {
-      "comment" : "Warning below the custom message field, also read out once by VoiceOver. The visor gets only the start of the message. One line.",
+      "comment" : "Warning above the custom message field, also read out once by VoiceOver. The visor gets only the start of the message. One line.",
       "localizations" : {
         "de" : {
           "stringUnit" : {

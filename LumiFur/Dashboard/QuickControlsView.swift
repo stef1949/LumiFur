@@ -132,10 +132,17 @@ struct CustomMessageSection: View {
 
     var body: some View {
         Section {
-            TextField("Message", text: Binding(get: { text }, set: { draft = $0 }), prompt: Text("Type…"))
-                .autocorrectionDisabled()
-                .submitLabel(.send)
-                .onSubmit(send)
+            // The line is above the field because the system only scrolls the field itself clear of the
+            // keyboard. Below it, the keyboard hides the line on small iPhones.
+            VStack(alignment: .leading, spacing: DesignMetrics.tightSpacing) {
+                spaceLeft
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                TextField("Message", text: Binding(get: { text }, set: { draft = $0 }), prompt: Text("Type…"))
+                    .autocorrectionDisabled()
+                    .submitLabel(.send)
+                    .onSubmit(send)
+            }
 
             HStack {
                 Button(role: .destructive, action: clear) {
@@ -166,8 +173,6 @@ struct CustomMessageSection: View {
             .padding(.vertical, DesignMetrics.tallRowPadding)
         } header: {
             Text("Custom Message")
-        } footer: {
-            spaceLeft
         }
         .onChange(of: message) { old, new in
             // Follow a change made elsewhere, but keep text someone is still typing.
@@ -225,7 +230,7 @@ struct CustomMessageSection: View {
 
     private static let tooLongText = LocalizedStringResource(
         "Too long. The end won't be sent.",
-        comment: "Warning below the custom message field, also read out once by VoiceOver. The visor gets only the start of the message. One line."
+        comment: "Warning above the custom message field, also read out once by VoiceOver. The visor gets only the start of the message. One line."
     )
 
     /// How much space is left in the custom message. Shown as a percentage because the limit
@@ -243,7 +248,7 @@ struct CustomMessageSection: View {
             } else {
                 Text(
                     "Space left: \(ScrollMessageLimit.freeShare(for: text), format: .percent)",
-                    comment: "Below the custom message field: how much more text fits. The argument is a percentage, such as 40%. One line."
+                    comment: "Above the custom message field: how much more text fits. The argument is a percentage, such as 40%. One line."
                 )
             }
         }
