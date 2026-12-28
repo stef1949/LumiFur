@@ -1,0 +1,116 @@
+name: README picture
+
+# Rebuilds the picture at the top of the README. On main it is published to the readme-assets
+# branch if it changed. On pull requests it is only attached to the run.
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - "LumiFur/**"
+      - "LumiFur Widget/**"
+      - "LumiFurWatchOS Watch App/**"
+      - "Design/**"
+      - "New Group/**"
+      - "LumFur2026Logo.icon/**"
+      - "LumiFur.xcodeproj/**"
+      - "*.swift"
+      - "*.plist"
+      - "*.entitlements"
+      - "PrivacyInfo.xcprivacy"
+      - "scripts/readme-images/**"
+      - ".github/workflows/readme-images.yml"
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: readme-images-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  make:
+    name: Make the picture
+    runs-on: xcode-27
+    timeout-minutes: 60
+    outputs:
+      result: ${{ steps.compare.outputs.result }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Choose Xcode
+        shell: bash
+        run: |
+          folder=$(scripts/readme-images/select-xcode.sh)
+          echo "DEVELOPER_DIR=$folder" >> "$GITHUB_ENV"
+
+      - name: Build the apps and make the picture
+        shell: bash
+        run: scripts/readme-images/make.sh "$RUNNER_TEMP/readme"
+
+      - name: Compare with the published picture
+        id: compare
+        shell: bash
+        run: |
+          result=changed
+          # No readme-assets branch yet counts as changed.
+          if git fetch --quiet --depth 1 origin refs/heads/readme-assets &&
+            git show FETCH_HEAD:lumifur.png > "$RUNNER_TEMP/published.png"; then
+            result=$("$RUNNER_TEMP/readme/work/tool" compare "$RUNNER_TEMP/published.png" "$RUNNER_TEMP/readme/lumifur.png")
+          fi
+          echo "The picture: $result"
+          echo "result=$result" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: readme-picture
+          path: ${{ runner.temp }}/readme/lumifur.png
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Keep the logs and shots of a failed run
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: failed-run
+          path: |
+            ${{ runner.temp }}/readme/work/*.log
+            ${{ runner.temp }}/readme/work/*.png
+            ${{ runner.temp }}/readme/work/*.txt
+          if-no-files-found: ignore
+          retention-days: 7
+
+  publish:
+    name: Publish the picture
+    needs: make
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.make.outputs.result == 'changed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: readme-picture
+          path: picture
+
+      # One commit without history, so the repository doesn't grow.
+      - name: Replace the readme-assets branch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -s picture/lumifur.png
+          cd picture
+          git init --quiet --initial-branch readme-assets
+          git config user.name "stef1949"
+          git config user.email "76857455+stef1949@users.noreply.github.com"
+          git add lumifur.png
+          git commit --quiet --message "Update the README picture"
+          gh auth setup-git
+          git push --force "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" HEAD:refs/heads/readme-assets
