@@ -477,6 +477,17 @@ struct AdvancedSettingsView: View {
     @AppStorage("rssiMonitoringEnabled") private var rssiMonitoringEnabled = false
     @AppStorage("rssiUpdateInterval") private var rssiUpdateInterval = 1.0
 
+    private var waveshareBoostBinding: Binding<Bool> {
+        Binding(
+            get: { bleModel.waveshareBrightnessBoost },
+            set: { newValue in
+                var configuration = bleModel.currentConfiguration()
+                configuration.waveshareBrightnessBoost = newValue // byte 8, controller reboots
+                bleModel.applyUserConfiguration(configuration)
+            }
+        )
+    }
+
     /// The exact value is only kept up to date while monitoring is on.
     private var signal: String {
         guard bleModel.isConnected else { return "—" }
@@ -539,6 +550,17 @@ struct AdvancedSettingsView: View {
                     Reading.temperature(celsius: $0, unit: temperatureUnit.unit)
                 } ?? "—")
                 LabeledContent("Signal Strength", value: signal)
+            }
+
+            Section {
+                Toggle(isOn: waveshareBoostBinding) {
+                    SettingsLabel("Waveshare Brightness Boost", systemImage: "sun.max.trianglebadge.exclamationmark", color: .orange)
+                }
+                .disabled(!bleModel.isConnected)
+            } header: {
+                Text("Hardware")
+            } footer: {
+                Text("Changing brightness boost restarts the controller.")
             }
 
             Section {

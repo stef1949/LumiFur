@@ -615,17 +615,6 @@ private struct ConfigSections: View {
         )
     }
 
-    private var waveshareBoostBinding: Binding<Bool> {
-        Binding(
-            get: { bleModel.waveshareBrightnessBoost },
-            set: { newValue in
-                var configuration = bleModel.currentConfiguration()
-                configuration.waveshareBrightnessBoost = newValue // byte 8, controller reboots
-                bleModel.applyUserConfiguration(configuration)
-            }
-        )
-    }
-
     // Config byte 9. Face masks render matrix rain instead of plasma.
     private var matrixRainInsteadOfPlasmaBinding: Binding<Bool> {
         Binding(
@@ -699,7 +688,6 @@ private struct ConfigSections: View {
         effectsSection
         sensorsAndPowerSection
         statusIndicatorsSection
-        hardwareSection
     }
 
     private var displaySection: some View {
@@ -791,18 +779,6 @@ private struct ConfigSections: View {
             Toggle(isOn: statusIconBinding) {
                 SettingsLabel("Bluetooth Status Icon", systemImage: "eye.fill", color: .blue)
             }
-        }
-    }
-
-    private var hardwareSection: some View {
-        Section {
-            Toggle(isOn: waveshareBoostBinding) {
-                SettingsLabel("Waveshare Brightness Boost", systemImage: "sun.max.trianglebadge.exclamationmark", color: .orange)
-            }
-        } header: {
-            Text("Hardware")
-        } footer: {
-            Text("Changing brightness boost restarts the controller.")
         }
     }
 }
