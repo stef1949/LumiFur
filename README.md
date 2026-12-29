@@ -15,23 +15,40 @@ LumiFur
 
 LumiFur is an innovative iOS app designed to control LED and light systems for fursuits. It provides an intuitive interface for managing various lighting effects and patterns, enhancing the visual appeal of fursuit costumes.
 
+## Features
+
+### Faces and effects
+- **Face grid**: Choose from 32 faces and effects, including expressions, pride flags, flames, Matrix rain and fluid effects.
+- **Scrolling messages**: Send custom text to the display and adjust its speed.
+- **Strobe**: Set the colour and cycle speed.
+
+### Controller settings
+- **Brightness**: Adjust it manually or automatically, with a minimum level for auto-brightness and a separate maw override.
+- **Behaviour**: Configure aurora mode, accelerometer effects, sleep mode and boop reactions.
+- **Hardware options**: Toggle the Bluetooth indicator light and on-panel icon, or boost brightness on Waveshare panels.
+
+### Connection and monitoring
+- **Bluetooth**: Scan for controllers, check signal strength and reconnect to saved devices automatically.
+- **Temperature**: See live controller readings and a history chart.
+- **Firmware updates**: Update compatible controllers wirelessly from Settings.
+
+### Apple Watch and widgets
+- **Apple Watch app**: Change faces and settings, check temperature, and switch faces with a flick of the wrist.
+- **Widgets**: Follow your controller from Home Screen widgets and a Live Activity, or open the app on the next face from Control Center.
+
 ## Planned Features
-- **3rd Party controller Support**: Planned interoperability with ProtoTracer for controlling fursuit LEDs.
-- **Bluetooth Connectivity**: Seamlessly connect to your fursuit's LED system using Bluetooth technology.
-- **Future Wi-Fi Support**: Wi-Fi control is planned, but is not enabled in the current App Store build.
-- **Multiple Connection Options**: Additional connectivity methods are planned after the Bluetooth flow is complete.
-- **Interactive Dot Matrix Display**: Visualize and control your fursuit's LED patterns with a 64x32 or 8x8 dot matrix interface.
-- **Customizable Lighting Patterns**: Create and save custom lighting sequences for your fursuit.
-- **Real-time Preview**: See how your lighting patterns will look before applying them to your fursuit.
-- **User-friendly Interface**: Intuitive controls designed for ease of use, even when wearing a fursuit.
+- **Custom face editor**: Draw your own faces on an LED matrix canvas.
+- **Wi-Fi support**: Control your suit over Wi-Fi as well as Bluetooth.
+- **Third-party controllers**: Interoperability with ProtoTracer.
 
 ## Getting Started
 
 ### Prerequisites
 
-- iOS device running iOS 14.0 or later
-- Xcode 12.0 or later (for development)
-- A fursuit with compatible LED/lighting system
+- iPhone or iPad running iOS/iPadOS 17.6 or later (18.2 or later for widgets)
+- Apple Watch running watchOS 26 or later (optional, for the watch app)
+- Xcode 26 or later (for development)
+- A fursuit with a compatible LumiFur controller
 
 ### Installation
 
@@ -44,10 +61,10 @@ LumiFur is an innovative iOS app designed to control LED and light systems for f
 
 ## Usage
 
-1. Launch the LumiFur app on your iOS device.
-2. Connect to your fursuit's lighting system using Bluetooth.
-3. Use the interactive dot matrix to create or modify lighting patterns.
-4. Apply the patterns to your fursuit and enjoy the show!
+1. Launch the LumiFur app and turn on Bluetooth.
+2. In **Settings**, tap **Scan for Devices** and choose your controller.
+3. On the dashboard, tap a face or effect to show it on your fursuit.
+4. Use the quick controls or **Settings** to adjust brightness, effects and sensors.
 
 ## Contributing
 
