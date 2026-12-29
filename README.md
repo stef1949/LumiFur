@@ -13,7 +13,7 @@
 LumiFur
 </h1>
 
-LumiFur is an innovative iOS app designed to control LED and light systems for fursuits. It provides an intuitive interface for managing various lighting effects and patterns, enhancing the visual appeal of fursuit costumes.
+LumiFur is an innovative app for iPhone, iPad, Mac and Apple Watch, designed to control LED and light systems for fursuits. It provides an intuitive interface for managing various lighting effects and patterns, enhancing the visual appeal of fursuit costumes.
 
 ## Features
 
@@ -32,9 +32,13 @@ LumiFur is an innovative iOS app designed to control LED and light systems for f
 - **Temperature**: See live controller readings and a history chart.
 - **Firmware updates**: Update compatible controllers wirelessly from Settings.
 
-### Apple Watch and widgets
+### Mac, Apple Watch and widgets
+- **Mac app**: Control your suit from a native Mac layout, with menus and keyboard shortcuts for scanning and switching faces.
 - **Apple Watch app**: Change faces and settings, check temperature, and switch faces with a flick of the wrist.
 - **Widgets**: Follow your controller from Home Screen widgets and a Live Activity, or open the app on the next face from Control Center.
+
+### Languages
+- **English, German and French**: Available across the app, widgets and Apple Watch app. The German and French texts are drafts; [help check them](docs/CONTRIBUTING.md#checking-translations).
 
 ## Planned Features
 - **Custom face editor**: Draw your own faces on an LED matrix canvas.
@@ -58,7 +62,7 @@ LumiFur is an innovative iOS app designed to control LED and light systems for f
    git clone https://github.com/stef1949/LumiFur.git
    ```
 2. Open the project in Xcode.
-3. Build and run the app on your iOS device.
+3. Build and run the app on your device or Mac.
 
 ## Usage
 
