@@ -46,6 +46,7 @@ LumiFur is an innovative iOS app designed to control LED and light systems for f
 ### Prerequisites
 
 - iPhone or iPad running iOS/iPadOS 17.6 or later (18.2 or later for widgets)
+- Mac running macOS 26 or later (optional, for the Mac app)
 - Apple Watch running watchOS 26 or later (optional, for the watch app)
 - Xcode 26 or later (for development)
 - A fursuit with a compatible LumiFur controller
@@ -62,7 +63,7 @@ LumiFur is an innovative iOS app designed to control LED and light systems for f
 ## Usage
 
 1. Launch the LumiFur app and turn on Bluetooth.
-2. In **Settings**, tap **Scan for Devices** and choose your controller.
+2. In **Settings**, tap **Scan for Controllers** and choose your controller.
 3. On the dashboard, tap a face or effect to show it on your fursuit.
 4. Use the quick controls or **Settings** to adjust brightness, effects and sensors.
 
